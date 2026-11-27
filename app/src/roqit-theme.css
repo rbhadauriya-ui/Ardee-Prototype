@@ -1,0 +1,536 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-lato), system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-control-border: var(--control-border);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-accent: var(--chart-accent);
+  --color-chart-accent-soft: var(--chart-accent-soft);
+  --color-status-neutral: var(--status-neutral);
+  --color-status-neutral-soft: var(--status-neutral-soft);
+  --color-status-info: var(--status-info);
+  --color-status-info-soft: var(--status-info-soft);
+  --color-status-progress: var(--status-progress);
+  --color-status-progress-soft: var(--status-progress-soft);
+  --color-status-warning: var(--status-warning);
+  --color-status-warning-soft: var(--status-warning-soft);
+  --color-status-high: var(--status-high);
+  --color-status-high-soft: var(--status-high-soft);
+  --color-status-success: var(--status-success);
+  --color-status-success-soft: var(--status-success-soft);
+  --color-status-danger: var(--status-danger);
+  --color-status-danger-soft: var(--status-danger-soft);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+
+  /* ── Typography ───────────────────────────────────────────────
+     Monospace for IDs / codes / tabular figures. Semantic type roles
+     bundle size + line-height + weight + tracking, so a component can
+     say `text-title` instead of `text-2xl font-semibold tracking-tight`.
+     Lato ships 400/700/900 only (no true 500/600) — roles use 400 for
+     running text, 700 for emphasis/headings, 900 for the hero display. */
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.4;
+  --text-caption--font-weight: 400;
+  --text-caption--letter-spacing: 0.005em;
+
+  --text-label: 0.75rem;
+  --text-label--line-height: 1.1;
+  --text-label--font-weight: 700;
+  --text-label--letter-spacing: 0.05em;
+
+  --text-body-sm: 0.8125rem;
+  --text-body-sm--line-height: 1.5;
+  --text-body-sm--font-weight: 400;
+
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.55;
+  --text-body--font-weight: 400;
+
+  --text-body-lg: 1rem;
+  --text-body-lg--line-height: 1.55;
+  --text-body-lg--font-weight: 400;
+
+  --text-heading: 1.0625rem;
+  --text-heading--line-height: 1.35;
+  --text-heading--font-weight: 700;
+  --text-heading--letter-spacing: -0.006em;
+
+  --text-title: 1.375rem;
+  --text-title--line-height: 1.25;
+  --text-title--font-weight: 700;
+  --text-title--letter-spacing: -0.014em;
+
+  --text-display: 2rem;
+  --text-display--line-height: 1.15;
+  --text-display--font-weight: 700;
+  --text-display--letter-spacing: -0.02em;
+
+  --text-display-lg: 2.75rem;
+  --text-display-lg--line-height: 1.08;
+  --text-display-lg--font-weight: 900;
+  --text-display-lg--letter-spacing: -0.025em;
+
+  /* ── Semantic spacing ─────────────────────────────────────────
+     Named layout rhythm over Tailwind's numeric scale. Consume via
+     p-gutter, gap-section, space-y-field, etc. */
+  --spacing-field: 0.375rem;
+  --spacing-control: 0.5rem;
+  --spacing-card: 1.5rem;
+  --spacing-gutter: 1.5rem;
+  --spacing-section: 2rem;
+
+  /* ── Elevation ────────────────────────────────────────────────
+     Navy-tinted shadow scale, theme-aware via --elevation-* in
+     :root/.dark. Overrides Tailwind's pure-black defaults so depth
+     reads cohesively on the cool surfaces; semantic aliases (card /
+     popover / overlay) express intent. */
+  --shadow-xs: var(--elevation-xs);
+  --shadow-sm: var(--elevation-sm);
+  --shadow-md: var(--elevation-md);
+  --shadow-lg: var(--elevation-lg);
+  --shadow-xl: var(--elevation-xl);
+  --shadow-2xl: var(--elevation-2xl);
+  --shadow-card: var(--elevation-card);
+  --shadow-popover: var(--elevation-popover);
+  --shadow-overlay: var(--elevation-overlay);
+
+  /* ── Motion ───────────────────────────────────────────────────
+     Brand easing curves. The default transition timing is set to the
+     brand curve globally; durations are plain vars in :root, consumed
+     via duration-[var(--duration-fast)] until we promote them. */
+  --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-emphasized: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --default-transition-timing-function: var(--ease-brand);
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  /* Live-map marker ripples. Direction is the semantic channel: a machine
+     that is broadcasting now pushes a ring OUTWARD; one replaying a backlog
+     pulls a ring INWARD, toward the present. Both loop on --duration-ambient
+     rather than the interaction scale — 280ms on an infinite loop strobes. */
+  --animate-ripple-out: ripple-out var(--duration-ambient) var(--ease-brand) infinite;
+  --animate-ripple-in: ripple-in var(--duration-ambient) var(--ease-brand) infinite;
+}
+
+@keyframes shimmer {
+  to { background-position: -200% 0; }
+}
+
+/* Both ripples start and end fully transparent so the loop has no seam, and
+   both bottom out at the static halo's own size, so the ring appears to leave
+   from (or arrive at) the machine rather than from empty space. The 1.9x
+   extent is tuned against the halo diameter: wide enough to read as a pulse,
+   tight enough that 24 machines in a pit don't overlap into noise. */
+@keyframes ripple-out {
+  0% { transform: scale(1); opacity: 0; }
+  30% { opacity: 0.55; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+
+@keyframes ripple-in {
+  0% { transform: scale(1.9); opacity: 0; }
+  55% { opacity: 0.5; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+/* Respect reduced-motion: neutralise transitions/animations app-wide while
+   preserving end states (meaning is kept, movement removed). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+:root {
+  --radius: 0.625rem;
+  /* Width of the phone field's country-code trigger. Mode-independent, like
+     --radius and the --duration-* scale. It lives here rather than as a literal
+     in the component because components/forms/phone-field.tsx reads it twice —
+     once to size the trigger, once to derive the indent that lines a validation
+     message up with the number input beside it — and a sibling selector can
+     only reach an inherited custom property. Sized from the widest label the
+     list can show: "+265 (MW)" measures 72px at text-sm, plus 48px of trigger
+     chrome (px-3 either side, gap-2, the size-4 chevron). */
+  --country-code-width: 8rem;
+  /* Roqit design system — cool-tinted neutrals (hue ~262, minimal chroma)
+     paired with a tempered brand blue. Neutrals carry a whisper of blue so
+     the app reads as Roqit rather than default shadcn; cards stay crisp
+     white for subtle depth against the faintly-tinted background. */
+  --background: oklch(0.994 0.002 258);
+  --foreground: oklch(0.17 0.012 262);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.17 0.012 262);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.17 0.012 262);
+  /* Tempered "Roqit Signal" blue — deeper than the marketing #007BFF so
+     large fills stay calm on a data surface; white text clears AA. Cool
+     axis (hue ~264) anchors the whole cool-native palette. */
+  --primary: oklch(0.53 0.16 264);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.965 0.006 258);
+  --secondary-foreground: oklch(0.25 0.02 262);
+  --muted: oklch(0.965 0.006 258);
+  --muted-foreground: oklch(0.52 0.02 260);
+  --accent: oklch(0.96 0.01 258);
+  --accent-foreground: oklch(0.25 0.02 262);
+  /* Aligned onto the refined danger so destructive controls match the
+     status palette rather than reading fire-engine. */
+  --destructive: oklch(0.55 0.18 24);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(0.92 0.008 258);
+  --input: oklch(0.92 0.008 258);
+  /* Outline of a small standalone control (checkbox, radio) — the box IS its
+     border, with nothing filled behind it. Matches --input here; in dark it
+     deliberately diverges, because --input is a low-alpha hairline meant to sit
+     on a filled field and disappears as the sole outline of a 16px box. */
+  --control-border: oklch(0.92 0.008 258);
+  --ring: oklch(0.62 0.15 264);
+  /* Chart family — cohesive cool ramp: blue → sky → indigo → cyan → violet.
+     Tightened onto the cool axis for a premium, non-rainbow sequence. */
+  --chart-1: oklch(0.55 0.16 262);
+  --chart-2: oklch(0.6 0.14 222);
+  --chart-3: oklch(0.54 0.16 284);
+  --chart-4: oklch(0.62 0.12 200);
+  --chart-5: oklch(0.6 0.16 312);
+
+  /* Warm data accent — the ONLY warm colour in the chart scale, reserved for
+     the one series an operator can act on (idling, in Carbon Intelligence).
+     The cool ramp above is deliberately non-rainbow, so this sits outside it
+     rather than extending it.
+
+     Deliberately NOT part of CHART_COLORS: that array is cycled by every other
+     chart in the app, and a sixth entry would silently re-colour any existing
+     six-series chart.
+
+     --status-high is close visually and is NOT a substitute. Status and chart
+     scales must never cross: idling is a data category, not a severity. */
+  --chart-accent: oklch(0.62 0.12 62);
+  --chart-accent-soft: oklch(0.96 0.05 62);
+  --status-neutral: oklch(0.46 0.014 262);
+  --status-neutral-soft: oklch(0.955 0.004 262);
+  /* Info: a distinct cyan-leaning blue (not identical to primary) so an
+     info indicator reads apart from a primary action. */
+  --status-info: oklch(0.53 0.15 252);
+  --status-info-soft: oklch(0.96 0.04 250);
+  --status-progress: oklch(0.54 0.16 296);
+  --status-progress-soft: oklch(0.96 0.045 296);
+  /* Warning — clean amber (hue ~84), not the old muddy mustard. Kept dark
+     enough to stay legible as a dot/icon on white (bright amber washes out). */
+  --status-warning: oklch(0.62 0.13 84);
+  --status-warning-soft: oklch(0.96 0.06 85);
+  /* High/elevated tier — refined orange, distinct from amber warning and
+     red danger (severity high, score poor, in-maintenance). */
+  --status-high: oklch(0.61 0.15 50);
+  --status-high-soft: oklch(0.96 0.06 55);
+  /* Success — muted, teal-leaning emerald rather than grass green. */
+  --status-success: oklch(0.56 0.12 168);
+  --status-success-soft: oklch(0.96 0.05 168);
+  /* Danger — refined red, less chroma so it reads serious not alarmist. */
+  --status-danger: oklch(0.55 0.18 24);
+  --status-danger-soft: oklch(0.96 0.05 24);
+  --sidebar: oklch(0.98 0.004 258);
+  --sidebar-foreground: oklch(0.17 0.012 262);
+  --sidebar-primary: oklch(0.53 0.16 264);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.96 0.01 258);
+  --sidebar-accent-foreground: oklch(0.25 0.02 262);
+  --sidebar-border: oklch(0.92 0.008 258);
+  --sidebar-ring: oklch(0.62 0.15 264);
+
+  /* Signature gradient language — reserved for hero moments (login,
+     brandmark, one feature surface per view), never sprinkled. */
+  --gradient-brand: linear-gradient(135deg, oklch(0.55 0.19 262), oklch(0.68 0.13 205));
+  --gradient-hero: linear-gradient(135deg, oklch(0.22 0.045 264), oklch(0.29 0.1 272), oklch(0.36 0.15 286));
+  --gradient-accent: linear-gradient(90deg, oklch(0.53 0.18 262), oklch(0.68 0.13 205));
+  /* "Mist" — the whisper wash for empty states / subtle section grounds. */
+  --gradient-wash: linear-gradient(135deg, oklch(0.975 0.018 256), oklch(0.975 0.02 286));
+  /* "Signal" — the intelligent primary gradient: vivid brand blue → bright blue,
+     pulled back just before full cyan so white foreground clears AA across the
+     ENTIRE range (verified both themes). Powers primary actions and prominent
+     primary fills (buttons, progress). Not for small indicators. */
+  --gradient-primary: linear-gradient(135deg, oklch(0.52 0.2 264), oklch(0.55 0.16 248));
+  --gradient-primary-hover: linear-gradient(135deg, oklch(0.48 0.2 264), oklch(0.51 0.16 248));
+
+  /* Elevation (light) — soft, navy-tinted rather than pure black so
+     shadows share the surface hue. Spread/opacity track Tailwind's
+     defaults; only the colour is brand-tinted. */
+  --elevation-xs: 0 1px 2px 0 oklch(0.2 0.04 262 / 0.06);
+  --elevation-sm: 0 1px 3px 0 oklch(0.2 0.04 262 / 0.09), 0 1px 2px -1px oklch(0.2 0.04 262 / 0.07);
+  --elevation-md: 0 4px 6px -1px oklch(0.2 0.04 262 / 0.10), 0 2px 4px -2px oklch(0.2 0.04 262 / 0.08);
+  --elevation-lg: 0 10px 15px -3px oklch(0.2 0.04 262 / 0.11), 0 4px 6px -4px oklch(0.2 0.04 262 / 0.09);
+  --elevation-xl: 0 20px 25px -5px oklch(0.2 0.04 262 / 0.13), 0 8px 10px -6px oklch(0.2 0.04 262 / 0.10);
+  --elevation-2xl: 0 25px 50px -12px oklch(0.2 0.04 262 / 0.24);
+  --elevation-card: 0 1px 2px 0 oklch(0.2 0.04 262 / 0.05), 0 1px 3px 0 oklch(0.2 0.04 262 / 0.07);
+  --elevation-popover: 0 10px 30px -8px oklch(0.2 0.04 262 / 0.16), 0 4px 8px -4px oklch(0.2 0.04 262 / 0.10);
+  --elevation-overlay: 0 24px 48px -16px oklch(0.2 0.04 262 / 0.22);
+
+  /* Motion durations (plain vars — consume via duration-[var(--duration-fast)]). */
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 280ms;
+  /* Continuous ambient loops (live-map ripples), NOT interactions. The
+     fast/base/slow scale is tuned for a transition that happens once; run any
+     of them on an infinite loop and you get a strobe. Kept in the same block
+     because it is mode-independent for the same reason the others are. */
+  --duration-ambient: 2200ms;
+
+  /* Skeleton shimmer highlight (lighter than --muted in each theme). */
+  --skeleton-shine: oklch(0.995 0.002 258);
+
+  /* Z-index layers (consume via z-[var(--z-modal)] etc.). */
+  --z-dropdown: 1000;
+  --z-sticky: 1100;
+  --z-overlay: 1200;
+  --z-modal: 1300;
+  --z-popover: 1400;
+  --z-toast: 1500;
+  --z-tooltip: 1600;
+}
+
+.dark {
+  /* Dark surfaces carry a faint navy cast (hue ~262) rather than pure
+     grey — echoes the roqit.com slate/navy hero without going saturated. */
+  --background: oklch(0.175 0.017 262);
+  --foreground: oklch(0.97 0.004 260);
+  --card: oklch(0.208 0.02 262);
+  --card-foreground: oklch(0.97 0.004 260);
+  --popover: oklch(0.208 0.02 262);
+  --popover-foreground: oklch(0.97 0.004 260);
+  /* Brighter blue for dark navy, but kept dark enough that white button
+     text clears AA (a lighter fill fails white-on-primary contrast). */
+  --primary: oklch(0.56 0.16 262);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.255 0.018 262);
+  --secondary-foreground: oklch(0.97 0.004 260);
+  --muted: oklch(0.255 0.018 262);
+  --muted-foreground: oklch(0.72 0.022 262);
+  --accent: oklch(0.275 0.022 262);
+  --accent-foreground: oklch(0.97 0.004 260);
+  /* Darker than status-danger: a destructive button needs white text to
+     clear AA, whereas a danger dot/chip stays bright for visibility. */
+  --destructive: oklch(0.56 0.18 24);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(0.8 0.05 262 / 12%);
+  --input: oklch(0.8 0.05 262 / 16%);
+  /* Opaque, not an alpha hairline: a checkbox's outline is the only thing
+     drawing the control, so it has to read on --background and --card alike. */
+  --control-border: oklch(0.55 0.028 262);
+  --ring: oklch(0.66 0.15 262);
+  --chart-1: oklch(0.65 0.15 262);
+  --chart-2: oklch(0.75 0.12 222);
+  --chart-3: oklch(0.63 0.15 284);
+  --chart-4: oklch(0.75 0.1 200);
+  --chart-5: oklch(0.68 0.15 312);
+  /* Tuned for dark, not lightness-flipped — see the light block for why this
+     token exists and why it stays out of CHART_COLORS. */
+  --chart-accent: oklch(0.76 0.12 64);
+  --chart-accent-soft: oklch(0.34 0.06 62);
+  --status-neutral: oklch(0.76 0.014 262);
+  --status-neutral-soft: oklch(0.31 0.008 262);
+  --status-info: oklch(0.72 0.13 250);
+  --status-info-soft: oklch(0.32 0.06 250);
+  --status-progress: oklch(0.74 0.15 296);
+  --status-progress-soft: oklch(0.32 0.07 296);
+  --status-warning: oklch(0.83 0.12 84);
+  --status-warning-soft: oklch(0.35 0.055 84);
+  --status-high: oklch(0.78 0.14 52);
+  --status-high-soft: oklch(0.34 0.07 50);
+  --status-success: oklch(0.76 0.13 165);
+  --status-success-soft: oklch(0.32 0.055 165);
+  --status-danger: oklch(0.72 0.18 24);
+  --status-danger-soft: oklch(0.34 0.08 24);
+  --sidebar: oklch(0.2 0.018 262);
+  --sidebar-foreground: oklch(0.97 0.004 260);
+  --sidebar-primary: oklch(0.56 0.16 262);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.275 0.022 262);
+  --sidebar-accent-foreground: oklch(0.97 0.004 260);
+  --sidebar-border: oklch(0.8 0.05 262 / 12%);
+  --sidebar-ring: oklch(0.66 0.15 262);
+
+  --gradient-brand: linear-gradient(135deg, oklch(0.6 0.18 262), oklch(0.72 0.13 205));
+  --gradient-hero: linear-gradient(135deg, oklch(0.2 0.04 264), oklch(0.26 0.09 272), oklch(0.32 0.13 286));
+  --gradient-accent: linear-gradient(90deg, oklch(0.62 0.17 262), oklch(0.74 0.13 205));
+  --gradient-wash: linear-gradient(135deg, oklch(0.24 0.03 262), oklch(0.24 0.035 286));
+  --gradient-primary: linear-gradient(135deg, oklch(0.54 0.2 264), oklch(0.55 0.16 248));
+  --gradient-primary-hover: linear-gradient(135deg, oklch(0.5 0.2 264), oklch(0.52 0.16 248));
+
+  /* Elevation (dark) — deeper and black-based; the navy surface is
+     already cool, so a tinted shadow would muddy rather than seat it. */
+  --elevation-xs: 0 1px 2px 0 oklch(0 0 0 / 0.3);
+  --elevation-sm: 0 1px 3px 0 oklch(0 0 0 / 0.4), 0 1px 2px -1px oklch(0 0 0 / 0.3);
+  --elevation-md: 0 4px 6px -1px oklch(0 0 0 / 0.45), 0 2px 4px -2px oklch(0 0 0 / 0.35);
+  --elevation-lg: 0 10px 15px -3px oklch(0 0 0 / 0.5), 0 4px 6px -4px oklch(0 0 0 / 0.4);
+  --elevation-xl: 0 20px 25px -5px oklch(0 0 0 / 0.55), 0 8px 10px -6px oklch(0 0 0 / 0.45);
+  --elevation-2xl: 0 25px 50px -12px oklch(0 0 0 / 0.7);
+  --elevation-card: 0 1px 2px 0 oklch(0 0 0 / 0.3), 0 1px 3px 0 oklch(0 0 0 / 0.4);
+  --elevation-popover: 0 10px 30px -8px oklch(0 0 0 / 0.55), 0 4px 8px -4px oklch(0 0 0 / 0.4);
+  --elevation-overlay: 0 24px 48px -16px oklch(0 0 0 / 0.65);
+
+  --skeleton-shine: oklch(0.3 0.02 262);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* A one-line strip of buttons (tabs, segmented filters) that scrolls sideways inside its own
+   box when it is wider than the box: a narrow card or a phone. Scrollbar hidden; the strip
+   still swipes and wheels. Give the strip's items `shrink-0` so they keep their width. */
+@utility scroll-strip {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Signature gradient utilities. Consume via `bg-gradient-brand`,
+   `bg-gradient-hero`, `bg-gradient-wash`, or `text-gradient-accent`.
+   Values live on the theme tokens above so they adapt to light/dark. */
+@utility bg-gradient-brand {
+  background-image: var(--gradient-brand);
+}
+@utility bg-gradient-hero {
+  background-image: var(--gradient-hero);
+}
+@utility bg-gradient-wash {
+  background-image: var(--gradient-wash);
+}
+@utility bg-gradient-primary {
+  background-image: var(--gradient-primary);
+}
+@utility bg-gradient-primary-hover {
+  background-image: var(--gradient-primary-hover);
+}
+@utility text-gradient-accent {
+  background-image: var(--gradient-accent);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Thin, Vercel-style scrollbars. Outside `@layer base` so Tailwind v4 /
+   lightningcss can't strip or reorder these — webkit pseudo-elements
+   inside layers have been flaky. Firefox uses standard
+   `scrollbar-width` / `scrollbar-color`; Chromium + Safari use the
+   `::-webkit-scrollbar*` pseudo-elements.
+   - track: transparent so the bar floats over the surface
+   - thumb: low-opacity neutral, adapts via OKLCH alpha on dark + light
+   - hover: thumb brightens for affordance
+   Override per-element with `scrollbar-width: auto` if any surface
+   wants the chunky native bar back. */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: oklch(0.708 0 0 / 25%) transparent;
+}
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: oklch(0.708 0 0 / 25%);
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: oklch(0.708 0 0 / 50%);
+}
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* MapLibre popup theming. The live-map vehicle popup portals a React
+   tree into the popup's content node and renders a dark "chat bubble"
+   on the light basemap so vehicle data pops without competing with the
+   map underneath. Width is pinned here (the inline style on the React
+   content alone wasn't constraining the maplibregl wrapper reliably).
+   The tip-arrow gets the same dark fill from every anchor direction. */
+:root {
+  --map-popup-bg: oklch(0.18 0 0);
+  --map-popup-fg: oklch(0.985 0 0);
+}
+.maplibregl-popup-content {
+  width: 260px;
+  padding: 0;
+  background: var(--map-popup-bg);
+  color: var(--map-popup-fg);
+  border-radius: 14px;
+  box-shadow:
+    0 24px 48px -16px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+  border-bottom-color: var(--map-popup-bg);
+}
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+  border-top-color: var(--map-popup-bg);
+}
+.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--map-popup-bg);
+}
+.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--map-popup-bg);
+}

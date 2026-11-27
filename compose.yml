@@ -1,0 +1,20 @@
+# Ardee demo prototype. Local only: the port is published on 127.0.0.1.
+#   docker compose -f local/ardee-engineering/prototype/compose.yml up -d
+#   open http://127.0.0.1:5180
+name: ardee-prototype
+
+services:
+  prototype:
+    image: node:24-alpine
+    container_name: ardee-prototype
+    working_dir: /app
+    command: sh -c "npm install --no-audit --no-fund && npm run dev"
+    ports:
+      - "127.0.0.1:5180:5180"
+    volumes:
+      - ./app:/app
+      - node_modules:/app/node_modules
+    restart: "no"
+
+volumes:
+  node_modules:

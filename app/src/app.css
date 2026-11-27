@@ -1,0 +1,12 @@
+/* roqit-theme.css is a copy of roqit-web/app/globals.css (light + dark tokens,
+   utilities). It expects --font-lato, which Next sets there; here the font
+   comes from @fontsource/lato, bundled locally so it works offline. */
+:root {
+  --font-lato: "Lato";
+}
+
+.maplibregl-popup-content {
+  font-family: var(--font-lato), system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 1.4;
+}
