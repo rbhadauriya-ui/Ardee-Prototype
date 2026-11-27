@@ -13,8 +13,8 @@ You need **one** of these:
 
 | Option | Install | Good for |
 |---|---|---|
-| **A. Docker** (recommended) | [Docker Desktop](https://www.docker.com/products/docker-desktop/) | Running it exactly as everyone else does. No Node needed. |
-| **B. Node** | Node **22.12+** (24 recommended) | Faster reloads while coding |
+| **A. Docker** (recommended) | [Docker Desktop](https://www.docker.com/products/docker-desktop/) | Running it exactly as everyone else does. No Node needed. Works on any Windows, macOS or Linux. |
+| **B. Node** | Node **22.12+** (24 recommended) | Faster reloads while coding, on macOS, Linux, or Windows **without** Smart App Control (see Troubleshooting) |
 
 ### 1. Clone
 
@@ -74,7 +74,8 @@ Open **http://127.0.0.1:5180**.
 
 | Problem | Fix |
 |---|---|
-| Blank page, or "Cannot find module @rolldown/…" or "…/lightningcss…" (Node) | Delete `app/node_modules` and run `npm ci` again. |
+| Windows, Node: `An Application Control policy has blocked this file … rolldown-binding.win32-x64-msvc.node`, then `Cannot find native binding` | **Smart App Control** is on, and it blocks Vite's native build tool, which isn't code-signed. Use **Docker (option A)**. Don't turn Smart App Control off for this. |
+| Node: "Cannot find module @rolldown/…" or "…lightningcss…", with no Application Control message | Delete `app/node_modules` and run `npm ci` again |
 | The map is grey and shows no roads | No internet, or OpenFreeMap is blocked on your network |
 | Changes don't show up (Docker) | Wait 1–2 seconds; the container polls for file changes. Still nothing? `docker compose restart`. |
 | `docker: command not found`, or compose errors | Start Docker Desktop first. On Windows it needs WSL 2. |
