@@ -19,8 +19,8 @@ You need **one** of these:
 ### 1. Clone
 
 ```bash
-git clone https://github.com/AION-TECH-Solutions-LTD/ardee-prototype.git
-cd ardee-prototype
+git clone https://github.com/vanshchauhan1310/Ardee-Prototype.git
+cd Ardee-Prototype
 ```
 
 ### 2A. Run with Docker
