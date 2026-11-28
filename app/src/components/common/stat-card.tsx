@@ -1,0 +1,55 @@
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
+export type Tone = "neutral" | "info" | "success" | "warning" | "high" | "danger";
+
+const TONE_TEXT: Record<Tone, string> = {
+  neutral: "text-foreground",
+  info: "text-status-info",
+  success: "text-status-success",
+  warning: "text-status-warning",
+  high: "text-status-high",
+  danger: "text-status-danger",
+};
+
+/** A KPI tile. Clickable when `onClick` is given (it then filters the page). */
+export function StatCard({
+  label,
+  value,
+  sub,
+  tone = "neutral",
+  icon,
+  active,
+  onClick,
+}: {
+  label: string;
+  value: ReactNode;
+  sub?: ReactNode;
+  tone?: Tone;
+  icon?: ReactNode;
+  active?: boolean;
+  onClick?: () => void;
+}) {
+  const body = (
+    <>
+      <div className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
+        {icon}
+        {label}
+      </div>
+      <div className={cn("mt-1 text-2xl font-bold tabular-nums", TONE_TEXT[tone])}>{value}</div>
+      {sub && <div className="text-muted-foreground mt-0.5 text-xs">{sub}</div>}
+    </>
+  );
+  const cls = cn(
+    "bg-card rounded-lg border px-4 py-3 text-left shadow-xs",
+    onClick && "hover:border-ring/60 cursor-pointer transition-colors",
+    active && "border-ring ring-ring/30 ring-2",
+  );
+  return onClick ? (
+    <button type="button" className={cls} onClick={onClick} aria-pressed={active}>
+      {body}
+    </button>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
+}

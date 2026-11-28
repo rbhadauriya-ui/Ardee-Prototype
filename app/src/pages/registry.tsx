@@ -1,7 +1,9 @@
 import type { ComponentType } from "react";
 import type { PageId } from "@/config/nav";
+import { FuelPage } from "./fuel/fuel-page";
 import { LiveMapPage } from "./live-map-page";
 import { PlaceholderPage } from "./placeholder-page";
+import { SignalsPage } from "./signals/signals-page";
 
 /*
  * One line per page. To build a page, swap its placeholder for the real
@@ -16,8 +18,8 @@ export const PAGES: Record<PageId, ComponentType> = {
   trips: () => <PlaceholderPage page="trips" />,
   hubs: () => <PlaceholderPage page="hubs" />,
   attendance: () => <PlaceholderPage page="attendance" />,
-  signals: () => <PlaceholderPage page="signals" />,
-  "fuel-energy": () => <PlaceholderPage page="fuel-energy" />,
+  signals: SignalsPage,
+  "fuel-energy": FuelPage,
   weighbridge: () => <PlaceholderPage page="weighbridge" />,
   reports: () => <PlaceholderPage page="reports" />,
   configuration: () => <PlaceholderPage page="configuration" />,
