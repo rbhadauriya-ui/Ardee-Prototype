@@ -1,19 +1,18 @@
 import { createBrowserRouter } from "react-router";
 import { AppShell } from "@/components/layout/app-shell";
 import { NAV_ITEMS } from "@/config/nav";
-import { LiveMapPage } from "@/pages/live-map-page";
-import { PlaceholderPage } from "@/pages/placeholder-page";
+import { PAGES } from "@/pages/registry";
 
-/** One route per navigation item; AppShell sends anything else to the role's landing page. */
+/** One route per navigation item (plus its sub-paths); AppShell sends anything else to the role's landing page. */
 export const router = createBrowserRouter([
   {
     path: "/",
     element: <AppShell />,
     children: [
-      ...NAV_ITEMS.map((item) => ({
-        path: item.path.slice(1),
-        element: item.id === "live-map" ? <LiveMapPage /> : <PlaceholderPage page={item.id} />,
-      })),
+      ...NAV_ITEMS.map((item) => {
+        const Page = PAGES[item.id];
+        return { path: `${item.path.slice(1)}/*`, element: <Page /> };
+      }),
       { path: "*", element: null },
     ],
   },

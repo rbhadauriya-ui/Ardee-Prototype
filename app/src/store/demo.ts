@@ -1,0 +1,165 @@
+import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+import { DEFAULT_THRESHOLDS, type Thresholds } from "@/config/thresholds";
+import type { SiteId } from "@/config/sites";
+import { buildDataset, type Dataset } from "@/data/dataset";
+import { normalizePlate } from "@/data/plates";
+import type {
+  AnprDetection,
+  SignalHistoryEntry,
+  SignalStatus,
+  Vehicle,
+  VehicleCategory,
+  Weighment,
+  WeightReading,
+} from "@/data/types";
+
+/*
+ * The one shared state (doc section 7). `dataset` is generated at load and on
+ * Reset demo data; it isn't saved. Everything people do during the demo is
+ * the overlay below, saved in localStorage so a refresh keeps it. Pages read
+ * through the hooks in `store/selectors.ts`, never from here directly.
+ */
+
+export interface DemoOverlay {
+  /** Status changes per signal id, oldest first. */
+  signalActions: Record<string, SignalHistoryEntry[]>;
+  /** Detections and weighments made by the live feed. */
+  liveDetections: AnprDetection[];
+  liveWeighments: Weighment[];
+  /** Plate typed in for a detection (detection id → plate). */
+  plateCorrections: Record<string, string>;
+  /** Plate corrected on a ticket (ticket id → plate). */
+  ticketPlates: Record<string, string>;
+  /** Second weight typed in by hand (ticket id → reading). */
+  manualSecondWeights: Record<string, WeightReading>;
+  addedVehicles: Vehicle[];
+  vehicleEdits: Record<string, Partial<Vehicle>>;
+  /** Plates marked as visitors. */
+  visitors: string[];
+  thresholds: Thresholds;
+}
+
+const EMPTY_OVERLAY: DemoOverlay = {
+  signalActions: {},
+  liveDetections: [],
+  liveWeighments: [],
+  plateCorrections: {},
+  ticketPlates: {},
+  manualSecondWeights: {},
+  addedVehicles: [],
+  vehicleEdits: {},
+  visitors: [],
+  thresholds: DEFAULT_THRESHOLDS,
+};
+
+interface DemoState extends DemoOverlay {
+  dataset: Dataset;
+  setSignalStatus: (id: string, status: SignalStatus, by: string, note?: string) => void;
+  correctDetectionPlate: (detectionId: string, plate: string) => void;
+  correctTicketPlate: (ticketId: string, plate: string) => void;
+  setManualSecondWeight: (ticketId: string, reading: WeightReading) => void;
+  /** Register an unregistered plate as a per-trip vendor vehicle, or mark it as a visitor. */
+  tagPlate: (plate: string, siteId: SiteId, to: { vendorId: string; category: VehicleCategory; tareKg?: number } | "visitor") => void;
+  addLiveDetection: (d: AnprDetection) => void;
+  addLiveWeighment: (w: Weighment) => void;
+  updateLiveWeighment: (id: string, patch: Partial<Weighment>) => void;
+  addVehicle: (v: Vehicle) => void;
+  editVehicle: (id: string, patch: Partial<Vehicle>) => void;
+  setThresholds: (t: Thresholds) => void;
+  /** New data for "now", and every demo change undone. */
+  resetDemo: () => void;
+}
+
+const CAPACITY: Record<VehicleCategory, number> = {
+  Truck: 16_500,
+  Trailer: 30_000,
+  Tipper: 16_000,
+  DCM: 4_500,
+  Bolero: 600,
+  Pickup: 1_700,
+  Crane: 0,
+};
+
+export const useDemo = create<DemoState>()(
+  persist(
+    (set, get) => ({
+      ...EMPTY_OVERLAY,
+      dataset: buildDataset(),
+      setSignalStatus: (id, status, by, note) =>
+        set((s) => ({
+          signalActions: { ...s.signalActions, [id]: [...(s.signalActions[id] ?? []), { at: Date.now(), status, by, note: note?.trim() || undefined }] },
+        })),
+      correctDetectionPlate: (detectionId, plate) =>
+        set((s) => {
+          const p = normalizePlate(plate);
+          const live = s.liveDetections.find((d) => d.id === detectionId);
+          if (live) return { liveDetections: s.liveDetections.map((d) => (d.id === detectionId ? { ...d, correctedPlate: p } : d)) };
+          return { plateCorrections: { ...s.plateCorrections, [detectionId]: p } };
+        }),
+      correctTicketPlate: (ticketId, plate) =>
+        set((s) => {
+          const p = normalizePlate(plate);
+          const live = s.liveWeighments.find((w) => w.id === ticketId);
+          if (live) return { liveWeighments: s.liveWeighments.map((w) => (w.id === ticketId ? { ...w, plate: p } : w)) };
+          return { ticketPlates: { ...s.ticketPlates, [ticketId]: p } };
+        }),
+      setManualSecondWeight: (ticketId, reading) =>
+        set((s) => {
+          const live = s.liveWeighments.find((w) => w.id === ticketId);
+          if (live) return { liveWeighments: s.liveWeighments.map((w) => (w.id === ticketId ? { ...w, second: reading, manualWeight: true } : w)) };
+          return { manualSecondWeights: { ...s.manualSecondWeights, [ticketId]: reading } };
+        }),
+      tagPlate: (plate, siteId, to) => {
+        const p = normalizePlate(plate);
+        if (to === "visitor") {
+          set((s) => ({ visitors: s.visitors.includes(p) ? s.visitors : [...s.visitors, p] }));
+          return;
+        }
+        const exists = get().dataset.master.vehicles.some((v) => v.id === p) || get().addedVehicles.some((v) => v.id === p);
+        if (exists) return;
+        const v: Vehicle = {
+          id: p,
+          plate: p,
+          category: to.category,
+          model: `${to.category} (registered at the gate)`,
+          ownership: "vendor",
+          vendorId: to.vendorId,
+          rental: "per_trip",
+          homeSiteId: siteId,
+          fitment: "not_applicable",
+          tareKg: Math.round((to.tareKg ?? 9_300) / 10) * 10,
+          capacityKg: CAPACITY[to.category],
+          status: "no_gps",
+          addedInDemo: true,
+        };
+        set((s) => ({ addedVehicles: [...s.addedVehicles, v], visitors: s.visitors.filter((x) => x !== p) }));
+      },
+      addLiveDetection: (d) => set((s) => ({ liveDetections: [d, ...s.liveDetections] })),
+      addLiveWeighment: (w) => set((s) => ({ liveWeighments: [w, ...s.liveWeighments] })),
+      updateLiveWeighment: (id, patch) => set((s) => ({ liveWeighments: s.liveWeighments.map((w) => (w.id === id ? { ...w, ...patch } : w)) })),
+      addVehicle: (v) => set((s) => ({ addedVehicles: [...s.addedVehicles, { ...v, addedInDemo: true }] })),
+      editVehicle: (id, patch) => set((s) => ({ vehicleEdits: { ...s.vehicleEdits, [id]: { ...s.vehicleEdits[id], ...patch } } })),
+      setThresholds: (thresholds) => set({ thresholds }),
+      resetDemo: () => set({ ...EMPTY_OVERLAY, dataset: buildDataset(new Date()) }),
+    }),
+    {
+      name: "ardee-prototype-demo",
+      version: 1,
+      storage: createJSONStorage(() => localStorage),
+      partialize: (s): DemoOverlay => ({
+        signalActions: s.signalActions,
+        liveDetections: s.liveDetections,
+        liveWeighments: s.liveWeighments,
+        plateCorrections: s.plateCorrections,
+        ticketPlates: s.ticketPlates,
+        manualSecondWeights: s.manualSecondWeights,
+        addedVehicles: s.addedVehicles,
+        vehicleEdits: s.vehicleEdits,
+        visitors: s.visitors,
+        thresholds: s.thresholds,
+      }),
+      merge: (persisted, current) => ({ ...current, ...(persisted as Partial<DemoOverlay>), thresholds: { ...DEFAULT_THRESHOLDS, ...(persisted as Partial<DemoOverlay>)?.thresholds } }),
+    },
+  ),
+);

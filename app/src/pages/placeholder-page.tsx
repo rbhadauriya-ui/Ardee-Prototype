@@ -7,7 +7,7 @@ import type { PageId } from "@/config/nav";
  * What each page will show (requirements doc section 5), until the page is
  * built. `step` is the build phase in the plan.
  */
-const PLANNED: Record<Exclude<PageId, "live-map">, { step: number; items: string[] }> = {
+const PLANNED: Partial<Record<PageId, { step: number; items: string[] }>> = {
   overview: {
     step: 2,
     items: [
@@ -95,8 +95,8 @@ const PLANNED: Record<Exclude<PageId, "live-map">, { step: number; items: string
   },
 };
 
-export function PlaceholderPage({ page }: { page: Exclude<PageId, "live-map"> }) {
-  const plan = PLANNED[page];
+export function PlaceholderPage({ page }: { page: PageId }) {
+  const plan = PLANNED[page] ?? { step: 0, items: [] };
   return (
     <>
       <PageHeader page={page} />

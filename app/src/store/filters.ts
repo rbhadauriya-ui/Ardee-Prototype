@@ -1,18 +1,15 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { effectiveSite, getRole } from "@/config/roles";
 import { siteLabel } from "@/config/sites";
 import { rangeLabel, resolveRange } from "@/lib/date-range";
+import { useClock } from "./clock";
 import { useUi } from "./ui";
 
-/** Current time, refreshed every `intervalMs` so "today" ranges keep moving. */
-export function useNow(intervalMs = 60_000): Date {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), intervalMs);
-    return () => clearInterval(t);
-  }, [intervalMs]);
-  return now;
+/** Current time from the shared clock (ticks every 30 s). */
+export function useNow(): Date {
+  const now = useClock((s) => s.now);
+  return useMemo(() => new Date(now), [now]);
 }
 
 /**
@@ -30,9 +27,10 @@ export function useFilters() {
     })),
   );
   const now = useNow();
-  const custom =
-    customFrom && customTo ? { from: new Date(customFrom), to: new Date(customTo) } : undefined;
-  const range = resolveRange(datePreset, now, custom);
+  const range = useMemo(() => {
+    const custom = customFrom && customTo ? { from: new Date(customFrom), to: new Date(customTo) } : undefined;
+    return resolveRange(datePreset, now, custom);
+  }, [datePreset, now, customFrom, customTo]);
   const siteInForce = effectiveSite(role, site);
   return {
     now,
