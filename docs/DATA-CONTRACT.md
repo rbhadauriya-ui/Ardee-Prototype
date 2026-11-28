@@ -52,6 +52,8 @@ These are built in, and tested in `src/data/data.test.ts`:
 
 The 3 low-fuel events need the vehicles to have driven a little, so the 12 is complete from about **08:30**. Earlier in the day there are fewer low-fuel events.
 
+TS 12 UE 0199 and TS 09 UC 5336 are kept off today's generated weighments. That way, in the live weighbridge demo they always start with a first weight. They still appear in earlier days.
+
 ### Definitions for the Overview cards (requirements 4.2)
 
 | Card | Computed from |

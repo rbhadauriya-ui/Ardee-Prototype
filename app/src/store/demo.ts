@@ -31,8 +31,8 @@ export interface DemoOverlay {
   plateCorrections: Record<string, string>;
   /** Plate corrected on a ticket (ticket id → plate). */
   ticketPlates: Record<string, string>;
-  /** Second weight typed in by hand (ticket id → reading). */
-  manualSecondWeights: Record<string, WeightReading>;
+  /** Second weight for a generated ticket: by the live feed, or typed in by hand (`manual`). */
+  secondWeights: Record<string, WeightReading & { manual?: boolean }>;
   addedVehicles: Vehicle[];
   vehicleEdits: Record<string, Partial<Vehicle>>;
   /** Plates marked as visitors. */
@@ -46,7 +46,7 @@ const EMPTY_OVERLAY: DemoOverlay = {
   liveWeighments: [],
   plateCorrections: {},
   ticketPlates: {},
-  manualSecondWeights: {},
+  secondWeights: {},
   addedVehicles: [],
   vehicleEdits: {},
   visitors: [],
@@ -58,7 +58,7 @@ interface DemoState extends DemoOverlay {
   setSignalStatus: (id: string, status: SignalStatus, by: string, note?: string) => void;
   correctDetectionPlate: (detectionId: string, plate: string) => void;
   correctTicketPlate: (ticketId: string, plate: string) => void;
-  setManualSecondWeight: (ticketId: string, reading: WeightReading) => void;
+  setSecondWeight: (ticketId: string, reading: WeightReading, manual: boolean) => void;
   /** Register an unregistered plate as a per-trip vendor vehicle, or mark it as a visitor. */
   tagPlate: (plate: string, siteId: SiteId, to: { vendorId: string; category: VehicleCategory; tareKg?: number } | "visitor") => void;
   addLiveDetection: (d: AnprDetection) => void;
@@ -104,11 +104,11 @@ export const useDemo = create<DemoState>()(
           if (live) return { liveWeighments: s.liveWeighments.map((w) => (w.id === ticketId ? { ...w, plate: p } : w)) };
           return { ticketPlates: { ...s.ticketPlates, [ticketId]: p } };
         }),
-      setManualSecondWeight: (ticketId, reading) =>
+      setSecondWeight: (ticketId, reading, manual) =>
         set((s) => {
           const live = s.liveWeighments.find((w) => w.id === ticketId);
-          if (live) return { liveWeighments: s.liveWeighments.map((w) => (w.id === ticketId ? { ...w, second: reading, manualWeight: true } : w)) };
-          return { manualSecondWeights: { ...s.manualSecondWeights, [ticketId]: reading } };
+          if (live) return { liveWeighments: s.liveWeighments.map((w) => (w.id === ticketId ? { ...w, second: reading, manualWeight: manual || undefined } : w)) };
+          return { secondWeights: { ...s.secondWeights, [ticketId]: { ...reading, manual: manual || undefined } } };
         }),
       tagPlate: (plate, siteId, to) => {
         const p = normalizePlate(plate);
@@ -153,7 +153,7 @@ export const useDemo = create<DemoState>()(
         liveWeighments: s.liveWeighments,
         plateCorrections: s.plateCorrections,
         ticketPlates: s.ticketPlates,
-        manualSecondWeights: s.manualSecondWeights,
+        secondWeights: s.secondWeights,
         addedVehicles: s.addedVehicles,
         vehicleEdits: s.vehicleEdits,
         visitors: s.visitors,

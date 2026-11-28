@@ -28,7 +28,7 @@ export function SimpleTable<T>({
 }: {
   columns: readonly Column<T>[];
   rows: readonly T[];
-  rowKey: (row: T) => string;
+  rowKey: (row: T, index: number) => string;
   onRowClick?: (row: T) => void;
   empty?: ReactNode;
   pageSize?: number;
@@ -57,8 +57,8 @@ export function SimpleTable<T>({
               </TableCell>
             </TableRow>
           ) : (
-            visible.map((r) => {
-              const k = rowKey(r);
+            visible.map((r, i) => {
+              const k = rowKey(r, i);
               return (
                 <TableRow
                   key={k}

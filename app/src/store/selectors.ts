@@ -120,13 +120,18 @@ const allDetections = memoLast((base: AnprDetection[], live: AnprDetection[], co
 ]);
 
 const allWeighments = memoLast(
-  (base: Weighment[], live: Weighment[], plates: Record<string, string>, manual: Record<string, WeightReading>): Weighment[] => [
+  (base: Weighment[], live: Weighment[], plates: Record<string, string>, seconds: Record<string, WeightReading & { manual?: boolean }>): Weighment[] => [
     ...live,
-    ...base.map((w) =>
-      plates[w.id] || manual[w.id]
-        ? { ...w, plate: plates[w.id] ?? w.plate, second: w.second ?? manual[w.id], manualWeight: manual[w.id] ? true : w.manualWeight }
-        : w,
-    ),
+    ...base.map((w) => {
+      const sw = seconds[w.id];
+      if (!plates[w.id] && !sw) return w;
+      return {
+        ...w,
+        plate: plates[w.id] ?? w.plate,
+        second: w.second ?? (sw ? { time: sw.time, kg: sw.kg } : undefined),
+        manualWeight: sw?.manual ? true : w.manualWeight,
+      };
+    }),
   ],
 );
 
@@ -144,14 +149,14 @@ export function useWeighbridge() {
       liveW: x.liveWeighments,
       corrections: x.plateCorrections,
       plates: x.ticketPlates,
-      manual: x.manualSecondWeights,
+      seconds: x.secondWeights,
       visitors: x.visitors,
       th: x.thresholds,
     })),
   );
   return wbMemo(
     allDetections(s.baseD, s.liveD, s.corrections),
-    allWeighments(s.baseW, s.liveW, s.plates, s.manual),
+    allWeighments(s.baseW, s.liveW, s.plates, s.seconds),
     vehicles,
     visitorSet(s.visitors),
     s.th,

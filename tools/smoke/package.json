@@ -1,0 +1,12 @@
+{
+  "name": "ardee-prototype-smoke",
+  "private": true,
+  "type": "module",
+  "description": "End-to-end smoke test for the Ardee prototype. Runs on the host and drives Edge or Chrome.",
+  "scripts": {
+    "smoke": "node smoke.mjs"
+  },
+  "dependencies": {
+    "puppeteer-core": "24.10.0"
+  }
+}

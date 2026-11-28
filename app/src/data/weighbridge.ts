@@ -31,6 +31,13 @@ export const MATERIALS = {
 } as const;
 
 const WEIGHABLE: readonly VehicleCategory[] = ["Truck", "Trailer", "Tipper", "DCM", "Pickup"];
+/** Time a vendor truck needs between two weighbridges (or two visits). */
+const TRAVEL_MS = 45 * MINUTE;
+/**
+ * Kept off today's generated weighments, so in the live demo they always
+ * start with a first weight (plan section 6: TS 12 UE 0199, then TS 09 UC 5336).
+ */
+export const LIVE_DEMO_PLATES: ReadonlySet<string> = new Set(["TS12UE0199", "TS09UC5336"]);
 
 const GENERIC: Record<string, { tareKg: number; capacityKg: number }> = {
   Truck: { tareKg: 9_300, capacityKg: 16_500 },
@@ -67,14 +74,16 @@ function randomPlate(r: Rng, siteId: SiteId): string {
 function buildPools(vehicles: readonly Vehicle[]): Record<WeighbridgeSite, string[]> {
   const known = new Set(vehicles.map((v) => v.id));
   const pools = {} as Record<WeighbridgeSite, string[]>;
+  const taken = new Set<string>();
   for (const s of WEIGHBRIDGE_SITES) {
     const r = rng(`ardee:wb:pool:${s}`);
     const pool: string[] = [];
     while (pool.length < 30) {
       const p = randomPlate(r, s);
-      // Keep pool plates far from the fleet, so a pool plate never reads as "Shayad <fleet vehicle>".
-      if (known.has(p) || pool.includes(p) || [...known].some((k) => isOneCharMisread(p, k))) continue;
+      // Unique across sites, and far from the fleet, so a pool plate never reads as "Shayad <fleet vehicle>".
+      if (known.has(p) || taken.has(p) || [...known].some((k) => isOneCharMisread(p, k))) continue;
       pool.push(p);
+      taken.add(p);
     }
     pools[s] = pool;
   }
@@ -119,6 +128,11 @@ export function buildWeighbridge(vehicles: readonly Vehicle[], trips: readonly T
   for (const day of days) {
     const isToday = day === today;
     const until = isToday ? window.to : day + DAY;
+    // Vendor trucks serve every weighbridge in their region; this keeps each one in one place at a time.
+    const busy = new Map<string, [number, number][]>();
+    const isFree = (plate: string, from: number, to: number) =>
+      (busy.get(plate) ?? []).every(([a, b]) => to + TRAVEL_MS <= a || from >= b + TRAVEL_MS);
+    const book = (plate: string, from: number, to: number) => busy.set(plate, [...(busy.get(plate) ?? []), [from, to]]);
     for (const siteId of WEIGHBRIDGE_SITES) {
       const key = dayKey(day);
       const r = rng(`ardee:wb:${siteId}:${key}`);
@@ -130,27 +144,44 @@ export function buildWeighbridge(vehicles: readonly Vehicle[], trips: readonly T
       const dayTo = isToday ? window.to - 3 * MINUTE : atHour(day, 19.5);
       const randomTime = () => (isToday ? dayFrom + r() * (dayTo - dayFrom) : atHour(day, float(r, 7, 19.5)));
 
-      // Ardee's own vehicles: only between their trips.
-      const own = shuffle(r, vehicles.filter((v) => v.ownership === "ardee" && v.fitment === "fitted" && v.homeSiteId === siteId && WEIGHABLE.includes(v.category)));
+      // Unregistered outside trucks are a small share (plan: ~10%); the fleet and the vendors do the rest.
+      const unregisteredSlots = Math.max(1, Math.round(target * 0.12));
+      const registeredTarget = target - unregisteredSlots;
+
+      // Ardee's own vehicles: only while parked between their trips, possibly more than once a day.
+      const reserved = (v: Vehicle) => isToday && LIVE_DEMO_PLATES.has(v.id);
+      const own = shuffle(r, vehicles.filter((v) => v.ownership === "ardee" && v.fitment === "fitted" && v.homeSiteId === siteId && WEIGHABLE.includes(v.category) && !reserved(v)));
       for (const v of own) {
-        if (visits.length >= Math.round(target * 0.5)) break;
-        if (!chance(r, 0.45)) continue;
         const dayTrips = (tripsBy.get(v.id) ?? []).filter((t) => t.start >= day && t.start < day + DAY);
-        const gaps = parkedGaps(dayTrips, day, until).filter(([a]) => a >= dayFrom - HOUR);
-        if (gaps.length === 0) continue;
-        const [a, b] = pick(r, gaps);
-        const first = a + int(r, 5, 12) * MINUTE;
-        const room = (b - first) / MINUTE - 10;
-        if (room < 25) continue;
-        visits.push({ plate: v.id, vehicle: v, first, second: first + int(r, 25, Math.min(120, room)) * MINUTE });
+        for (const [a, b] of parkedGaps(dayTrips, day, until).filter(([x]) => x >= dayFrom - HOUR)) {
+          if (visits.length >= Math.round(target * 0.5)) break;
+          if (!chance(r, 0.75)) continue;
+          const first = a + int(r, 5, 12) * MINUTE;
+          const room = (b - first) / MINUTE - 10;
+          if (room < 25) continue;
+          visits.push({ plate: v.id, vehicle: v, first, second: first + int(r, 25, Math.min(120, room)) * MINUTE });
+        }
       }
 
-      // Registered vendor vehicles.
-      for (const v of shuffle(r, vehicles.filter((x) => x.ownership === "vendor" && x.homeSiteId === siteId && WEIGHABLE.includes(x.category)))) {
-        if (visits.length >= target - 1) break;
-        if (!chance(r, v.rental === "monthly" ? 0.8 : 0.5)) continue;
-        const first = randomTime();
-        visits.push({ plate: v.id, vehicle: v, first, second: first + int(r, 30, 150) * MINUTE });
+      // Registered vendor trucks from this region, one round trip after another until the slots are filled.
+      const region = SITES.find((s) => s.id === siteId)?.region;
+      const vendorsHere = shuffle(
+        r,
+        vehicles.filter((x) => x.ownership === "vendor" && WEIGHABLE.includes(x.category) && SITES.find((s) => s.id === x.homeSiteId)?.region === region && !reserved(x)),
+      );
+      for (let round = 0; round < 5 && visits.length < registeredTarget; round++) {
+        for (const v of vendorsHere) {
+          if (visits.length >= registeredTarget) break;
+          if (round === 0 && !chance(r, 0.85)) continue;
+          const dur = (isToday ? int(r, 20, 90) : int(r, 30, 150)) * MINUTE;
+          // The earliest free moment for this truck, then a little later at random.
+          let first = dayFrom + int(r, 0, 40) * MINUTE;
+          for (const [, b] of [...(busy.get(v.id) ?? [])].sort((x, y) => x[0] - y[0])) if (!isFree(v.id, first, first + dur)) first = Math.max(first, b + TRAVEL_MS);
+          first += r() * Math.min(60 * MINUTE, Math.max(0, dayTo - first));
+          if (first > dayTo || !isFree(v.id, first, first + dur)) continue;
+          visits.push({ plate: v.id, vehicle: v, first, second: first + dur });
+          book(v.id, first, first + dur);
+        }
       }
 
       // Outside trucks that aren't registered fill the rest.

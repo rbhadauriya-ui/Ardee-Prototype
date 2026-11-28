@@ -3,3 +3,5 @@ dist/
 .vite/
 *.log
 *.tsbuildinfo
+tools/smoke/out/
+tools/smoke/node_modules/

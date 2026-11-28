@@ -88,11 +88,39 @@ Open **http://127.0.0.1:5180**.
 | `config/nav.ts` | The 12 menu items, in the requirements' order |
 | `config/roles.ts` | 5 demo roles. Each has its own menu and landing page; the Plant Manager is locked to Unit 2. |
 | `lib/date-range.ts` | Today / Yesterday / 7 / 30 / 90 days / Custom, within the 90 days of sample data |
+| `config/thresholds.ts` | Alert thresholds (fuel drop, low fuel, ANPR window, tare tolerance, …), editable in Configuration |
+| `data/` | **The one sample-data source:** master data, trips, attendance, fuel, weighbridge, signals. Read [docs/DATA-CONTRACT.md](docs/DATA-CONTRACT.md) before you touch it or build a page. |
+| `store/demo.ts`, `store/selectors.ts` | Changes made during the demo (saved in the browser), and the read hooks every page uses |
 | `store/ui.ts`, `store/filters.ts` | Top-bar state, and `useFilters()`, which every page uses |
 | `components/layout/` | SAMPLE DATA banner, sidebar, top bar, page header, app shell |
+| `components/common/` | KPI tiles, badges, tables, filters, plate chip and drawn plate |
 | `components/ui/` | shadcn components, copied from roqit-web |
 | `roqit-theme.css` | ROQIT colours and type, copied from roqit-web's `app/globals.css` |
-| `pages/` | Live Map (the 7 hubs so far) and placeholders for the other pages |
+| `pages/registry.tsx` | One line per page; swap a placeholder for the real page there |
+| `pages/` | Signals, Fuel & Energy, Weighbridge (live feed), Reports, Configuration; Live Map shows the 7 hubs; the rest are placeholders |
+
+## Tests
+
+- **Unit tests**, mostly the data layer: the requirements' counts at several times of day, no overlapping trips, fuel balances, no weighing during a trip, attendance reconciliation, signals.
+  ```bash
+  docker exec -w /app ardee-prototype npm test
+  ```
+- **End-to-end smoke test** (`tools/smoke/`): drives the running app in Edge or Chrome on your machine and checks the demo flows. These include the fuel counts, acknowledging a signal, and the live weighbridge feed with a misread, a vendor and an unregistered truck. It also checks reports and the CSV, thresholds, roles and reset.
+  ```bash
+  cd tools/smoke
+  npm install
+  node smoke.mjs
+  ```
+  - Set `BROWSER=<path to chrome or edge>` if Edge isn't in its usual Windows place.
+  - Results and screenshots go to `tools/smoke/out/`.
+
+## Demo notes
+
+- **Configuration → Demo data → Reset demo data** just before a demo. It makes fresh data for "now" and undoes every demo change.
+- **Today's counts.** The requirements' "12 fuel events today" is complete from about **08:30**: the 3 low-fuel events need the vehicles to have driven. "42 weighbridge transactions" holds at any time.
+- **Live weighbridge story.** TS 12 UE 0199 and TS 09 UC 5336 have no weighment yet today, so sending them from **Next vehicle** always starts with a first weight.
+  - A vehicle picked by plate gets clean weights: no random tare mismatch or overload.
+  - Use **Problems to show** for a misread, an unreadable or an unregistered plate.
 
 ## Rules
 
@@ -107,9 +135,10 @@ Open **http://127.0.0.1:5180**.
 | Step | What | State |
 |---|---|---|
 | 0 | App shell: banner, navigation, site / date / role filters, ROQIT theme, map | Done |
-| 1 | Mock data: 50 vehicles, 115 people, 90 days of history, live updates, reconciliation tests | Next |
-| 2 | Overview, Live Map, Vehicles | |
-| 3 | Drivers, Trips, Hubs, Attendance | |
-| 4 | Signals, Fuel & Energy | |
-| 5 | Weighbridge (with the simulated live ANPR feed), Reports + CSV, Configuration | |
+| 1 | Data layer: 50 vehicles, 115 people, 90 days of trips, attendance, fuel, weighbridge and signals, with tests | Done (Vansh) |
+| 1b | Map geometry: GPS tracks, live positions, playback | Teammate |
+| 2 | Overview, Live Map, Vehicles | Teammate |
+| 3 | Drivers, Trips, Hubs, Attendance | Teammate |
+| 4 | Signals, Fuel & Energy | Done (Vansh) |
+| 5 | Weighbridge (with the simulated live ANPR feed), Reports + CSV, Configuration | Done (Vansh) |
 | 6 | Check against the 13 acceptance criteria, then rehearse | |

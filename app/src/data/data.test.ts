@@ -143,6 +143,26 @@ describe.each(TIMES)("today's data at %s", (now) => {
     }
   });
 
+  it("weighbridge: a vehicle is never on two weighments at once, and few are unregistered", () => {
+    const byPlate = new Map<string, typeof d.weighbridge.weighments>();
+    for (const w of d.weighbridge.weighments) byPlate.set(w.plate, [...(byPlate.get(w.plate) ?? []), w]);
+    for (const [plate, list] of byPlate) {
+      const spans = list.map((w) => [w.first.time, w.second?.time ?? w.first.time] as const).sort((a, b) => a[0] - b[0]);
+      for (let i = 1; i < spans.length; i++) expect(spans[i][0], plate).toBeGreaterThan(spans[i - 1][1]);
+    }
+    // Few outside trucks: under 20% from late morning. Early on, 42 weighments in a short window need more of them,
+    // all the more because the two live-demo vehicles sit today out.
+    const known = new Set(d.master.vehicles.map((v) => v.id));
+    const todays = d.weighbridge.weighments.filter((w) => w.first.time >= today);
+    const share = todays.filter((w) => !known.has(w.plate)).length / todays.length;
+    expect(share).toBeLessThanOrEqual(now.getHours() >= 11 ? 0.2 : 0.5);
+  });
+
+  it("weighbridge: the live-demo vehicles have no weighment yet today", () => {
+    const todays = d.weighbridge.weighments.filter((w) => w.first.time >= today);
+    expect(todays.filter((w) => w.plate === "TS12UE0199" || w.plate === "TS09UC5336")).toHaveLength(0);
+  });
+
   it("weighbridge: links most reads, has all three classes and exactly one weighment open too long", () => {
     const view = deriveWeighbridge(d.weighbridge.detections, d.weighbridge.weighments, d.master.vehicles, new Set(), DEFAULT_THRESHOLDS, nowMs);
     const linked = count(view.weighments, (w) => w.linkedDetectionIds.length > 0);
