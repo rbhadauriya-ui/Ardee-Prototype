@@ -44,12 +44,15 @@ export function HierarchyColumns({
   today,
   focusId,
   onSelect,
+  markFocus = true,
 }: {
   tree: OrgTree;
   today: ReadonlyMap<string, AttendanceRecord>;
   /** Person to start at (and to come back to); the company if none. */
   focusId?: string;
   onSelect?: (node: OrgNode) => void;
+  /** Tag the focused person "(this profile)" (profile pages only). */
+  markFocus?: boolean;
 }) {
   const focus = focusId ? tree.byPerson.get(focusId) : undefined;
   const initial = useMemo(() => (focus ? pathTo(focus) : [tree.root]), [focus, tree]);
@@ -148,7 +151,7 @@ export function HierarchyColumns({
                   key={n.id}
                   node={n}
                   selected={col.selected?.id === n.id}
-                  focus={Boolean(focusId) && n.person?.id === focusId}
+                  focus={markFocus && Boolean(focusId) && n.person?.id === focusId}
                   today={n.person ? today.get(n.person.id) : undefined}
                   showPresence={showPresence}
                   onSelect={() => select(level, n)}
@@ -191,8 +194,8 @@ function NodeCard({
   useEffect(() => clear, []);
   return (
     <Popover open={open} onOpenChange={setOpen}>
+    <PopoverAnchor asChild>
     <div className="flex items-center gap-2" data-selected={selected}>
-      <PopoverAnchor asChild>
       <button
         type="button"
         onMouseEnter={openSoon}
@@ -241,7 +244,6 @@ function NodeCard({
           </Link>
         )}
       </button>
-      </PopoverAnchor>
       <span
         data-anchor="out"
         className={cn("w-9 shrink-0 rounded border text-center text-xs tabular-nums", node.total ? (selected ? "bg-primary text-primary-foreground border-primary" : "bg-card") : "invisible")}
@@ -249,6 +251,7 @@ function NodeCard({
         {node.total || 0}
       </span>
     </div>
+    </PopoverAnchor>
       <PopoverContent
         side="right"
         align="start"
@@ -265,7 +268,7 @@ function NodeCard({
           <div className="space-y-1 text-sm">
             <div className="font-bold">{node.label}</div>
             <div className="text-muted-foreground">{node.sub}</div>
-            <div>{node.total} people below</div>
+            <div>{node.total === 1 ? "1 person below" : `${node.total} people below`}</div>
           </div>
         )}
       </PopoverContent>

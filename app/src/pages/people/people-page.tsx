@@ -109,7 +109,7 @@ function OrgChart() {
           )}
         </div>
 
-        <HierarchyColumns key={start ?? "top"} tree={tree} today={today} focusId={start} />
+        <HierarchyColumns key={start ?? "top"} tree={tree} today={today} focusId={start} markFocus={false} />
       </div>
     </>
   );
