@@ -4,8 +4,10 @@ import { DEFAULT_THRESHOLDS, type Thresholds } from "@/config/thresholds";
 import type { SiteId } from "@/config/sites";
 import { buildDataset, type Dataset } from "@/data/dataset";
 import { normalizePlate } from "@/data/plates";
+import { mergePeople, mergeVehicles } from "./overlay";
 import type {
   AnprDetection,
+  Person,
   SignalHistoryEntry,
   SignalStatus,
   Vehicle,
@@ -35,6 +37,16 @@ export interface DemoOverlay {
   secondWeights: Record<string, WeightReading & { manual?: boolean }>;
   addedVehicles: Vehicle[];
   vehicleEdits: Record<string, Partial<Vehicle>>;
+  /** People (employees, third party, drivers) added during the demo, and edits to any person. */
+  addedPeople: Person[];
+  personEdits: Record<string, Partial<Person>>;
+  /** Generated vehicles and people deleted during the demo (ids). Added ones are simply removed. */
+  deletedVehicles: string[];
+  deletedPeople: string[];
+  /** Single records deleted during the demo (ids): trips, weighment tickets, signals. */
+  deletedTrips: string[];
+  deletedWeighments: string[];
+  deletedSignals: string[];
   /** Plates marked as visitors. */
   visitors: string[];
   thresholds: Thresholds;
@@ -49,6 +61,13 @@ const EMPTY_OVERLAY: DemoOverlay = {
   secondWeights: {},
   addedVehicles: [],
   vehicleEdits: {},
+  addedPeople: [],
+  personEdits: {},
+  deletedVehicles: [],
+  deletedPeople: [],
+  deletedTrips: [],
+  deletedWeighments: [],
+  deletedSignals: [],
   visitors: [],
   thresholds: DEFAULT_THRESHOLDS,
 };
@@ -66,6 +85,16 @@ interface DemoState extends DemoOverlay {
   updateLiveWeighment: (id: string, patch: Partial<Weighment>) => void;
   addVehicle: (v: Vehicle) => void;
   editVehicle: (id: string, patch: Partial<Vehicle>) => void;
+  addPerson: (p: Person) => void;
+  editPerson: (id: string, patch: Partial<Person>) => void;
+  /** Delete a vehicle; its driver keeps working but no longer has it. */
+  deleteVehicle: (id: string) => void;
+  /** Delete a person; a vehicle they drove keeps going without a driver. */
+  deletePerson: (id: string) => void;
+  deleteTrip: (id: string) => void;
+  /** Delete a weighment ticket; its ANPR reads stay, unlinked. */
+  deleteWeighment: (id: string) => void;
+  deleteSignal: (id: string) => void;
   setThresholds: (t: Thresholds) => void;
   /** New data for "now", and every demo change undone. */
   resetDemo: () => void;
@@ -140,6 +169,55 @@ export const useDemo = create<DemoState>()(
       updateLiveWeighment: (id, patch) => set((s) => ({ liveWeighments: s.liveWeighments.map((w) => (w.id === id ? { ...w, ...patch } : w)) })),
       addVehicle: (v) => set((s) => ({ addedVehicles: [...s.addedVehicles, { ...v, addedInDemo: true }] })),
       editVehicle: (id, patch) => set((s) => ({ vehicleEdits: { ...s.vehicleEdits, [id]: { ...s.vehicleEdits[id], ...patch } } })),
+      addPerson: (p) => set((s) => ({ addedPeople: [...s.addedPeople, p] })),
+      editPerson: (id, patch) => set((s) => ({ personEdits: { ...s.personEdits, [id]: { ...s.personEdits[id], ...patch } } })),
+      deleteVehicle: (id) =>
+        set((s) => {
+          const people = mergePeople(s.dataset.master.people, s.addedPeople, s.personEdits, s.deletedPeople);
+          const personEdits = { ...s.personEdits };
+          for (const p of people) if (p.vehicleId === id) personEdits[p.id] = { ...personEdits[p.id], vehicleId: "" };
+          const { [id]: _dropped, ...vehicleEdits } = s.vehicleEdits;
+          const added = s.addedVehicles.some((v) => v.id === id);
+          return {
+            personEdits,
+            vehicleEdits,
+            addedVehicles: added ? s.addedVehicles.filter((v) => v.id !== id) : s.addedVehicles,
+            deletedVehicles: added || s.deletedVehicles.includes(id) ? s.deletedVehicles : [...s.deletedVehicles, id],
+          };
+        }),
+      deleteTrip: (id) => set((s) => ({ deletedTrips: s.deletedTrips.includes(id) ? s.deletedTrips : [...s.deletedTrips, id] })),
+      deleteWeighment: (id) =>
+        set((s) => {
+          const live = s.liveWeighments.some((w) => w.id === id);
+          const { [id]: _plate, ...ticketPlates } = s.ticketPlates;
+          const { [id]: _second, ...secondWeights } = s.secondWeights;
+          return {
+            ticketPlates,
+            secondWeights,
+            liveWeighments: live ? s.liveWeighments.filter((w) => w.id !== id) : s.liveWeighments,
+            liveDetections: live ? s.liveDetections.map((d) => (d.weighmentId === id ? { ...d, weighmentId: undefined } : d)) : s.liveDetections,
+            deletedWeighments: live || s.deletedWeighments.includes(id) ? s.deletedWeighments : [...s.deletedWeighments, id],
+          };
+        }),
+      deleteSignal: (id) =>
+        set((s) => {
+          const { [id]: _history, ...signalActions } = s.signalActions;
+          return { signalActions, deletedSignals: s.deletedSignals.includes(id) ? s.deletedSignals : [...s.deletedSignals, id] };
+        }),
+      deletePerson: (id) =>
+        set((s) => {
+          const vehicles = mergeVehicles(s.dataset.master.vehicles, s.addedVehicles, s.vehicleEdits, s.deletedVehicles);
+          const vehicleEdits = { ...s.vehicleEdits };
+          for (const v of vehicles) if (v.driverId === id) vehicleEdits[v.id] = { ...vehicleEdits[v.id], driverId: "" };
+          const { [id]: _dropped, ...personEdits } = s.personEdits;
+          const added = s.addedPeople.some((p) => p.id === id);
+          return {
+            vehicleEdits,
+            personEdits,
+            addedPeople: added ? s.addedPeople.filter((p) => p.id !== id) : s.addedPeople,
+            deletedPeople: added || s.deletedPeople.includes(id) ? s.deletedPeople : [...s.deletedPeople, id],
+          };
+        }),
       setThresholds: (thresholds) => set({ thresholds }),
       resetDemo: () => set({ ...EMPTY_OVERLAY, dataset: buildDataset(new Date()) }),
     }),
@@ -156,6 +234,13 @@ export const useDemo = create<DemoState>()(
         secondWeights: s.secondWeights,
         addedVehicles: s.addedVehicles,
         vehicleEdits: s.vehicleEdits,
+        addedPeople: s.addedPeople,
+        personEdits: s.personEdits,
+        deletedVehicles: s.deletedVehicles,
+        deletedPeople: s.deletedPeople,
+        deletedTrips: s.deletedTrips,
+        deletedWeighments: s.deletedWeighments,
+        deletedSignals: s.deletedSignals,
         visitors: s.visitors,
         thresholds: s.thresholds,
       }),

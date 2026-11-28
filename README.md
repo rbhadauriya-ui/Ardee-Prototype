@@ -97,7 +97,7 @@ Open **http://127.0.0.1:5180**.
 | `components/ui/` | shadcn components, copied from roqit-web |
 | `roqit-theme.css` | ROQIT colours and type, copied from roqit-web's `app/globals.css` |
 | `pages/registry.tsx` | One line per page; swap a placeholder for the real page there |
-| `pages/` | Signals, Fuel & Energy, Weighbridge (live feed), Reports, Configuration; Live Map shows the 7 hubs; the rest are placeholders |
+| `pages/` | All 12 pages. `map/` has the shared route and vehicle-position geometry. |
 
 ## Tests
 
@@ -136,9 +136,9 @@ Open **http://127.0.0.1:5180**.
 |---|---|---|
 | 0 | App shell: banner, navigation, site / date / role filters, ROQIT theme, map | Done |
 | 1 | Data layer: 50 vehicles, 115 people, 90 days of trips, attendance, fuel, weighbridge and signals, with tests | Done (Vansh) |
-| 1b | Map geometry: GPS tracks, live positions, playback | Teammate |
-| 2 | Overview, Live Map, Vehicles | Teammate |
-| 3 | Drivers, Trips, Hubs, Attendance | Teammate |
+| 1b | Map geometry: GPS tracks, live positions, playback | Done |
+| 2 | Overview, Live Map, Vehicles | Done |
+| 3 | Drivers, Trips, Hubs, Attendance (with grouped Hub → Department / Company view), Add/Edit people | Done |
 | 4 | Signals, Fuel & Energy | Done (Vansh) |
 | 5 | Weighbridge (with the simulated live ANPR feed), Reports + CSV, Configuration | Done (Vansh) |
 | 6 | Check against the 13 acceptance criteria, then rehearse | |

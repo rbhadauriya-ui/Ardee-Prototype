@@ -6,10 +6,13 @@ import { deriveSignals, signalStatus } from "@/data/signals";
 import { historyDayStarts } from "@/data/time";
 import type {
   AnprDetection,
+  AttendanceRecord,
   FuelDay,
+  Person,
   Signal,
   SignalHistoryEntry,
   SignalStatus,
+  Trip,
   Vehicle,
   Weighment,
   WeightReading,
@@ -17,6 +20,7 @@ import type {
 import { deriveWeighbridge } from "@/data/weighbridge";
 import { useMinute } from "./clock";
 import { useDemo } from "./demo";
+import { mergeAttendance as applyAttendance, mergePeople as applyPeople, mergeVehicles as applyVehicles, tripsWithout, withoutIds } from "./overlay";
 
 /*
  * Read hooks for pages. Each derivation is memoised on its inputs (by
@@ -48,17 +52,24 @@ export function inSite(siteId: SiteId, filter: SiteFilter): boolean {
 
 // -------------------------------------------------------------- master --
 
-const mergeVehicles = memoLast((base: Vehicle[], added: Vehicle[], edits: Record<string, Partial<Vehicle>>): Vehicle[] =>
-  [...base, ...added].map((v) => (edits[v.id] ? { ...v, ...edits[v.id] } : v)),
-);
+/*
+ * Master data, trips and attendance with the demo overlay applied: added and
+ * edited vehicles and people, and deleted ones left out (see overlay.ts).
+ */
+
+const mergeVehicles = memoLast(applyVehicles);
+const mergePeople = memoLast(applyPeople);
+const keptTrips = memoLast(tripsWithout);
+const mergeAttendance = memoLast(applyAttendance);
 
 export function useVehicles(): Vehicle[] {
-  const [base, added, edits] = useDemo(useShallow((s) => [s.dataset.master.vehicles, s.addedVehicles, s.vehicleEdits] as const));
-  return mergeVehicles(base, added, edits);
+  const [base, added, edits, deleted] = useDemo(useShallow((s) => [s.dataset.master.vehicles, s.addedVehicles, s.vehicleEdits, s.deletedVehicles] as const));
+  return mergeVehicles(base, added, edits, deleted);
 }
 
-export function usePeople() {
-  return useDemo((s) => s.dataset.master.people);
+export function usePeople(): Person[] {
+  const [base, added, edits, deleted] = useDemo(useShallow((s) => [s.dataset.master.people, s.addedPeople, s.personEdits, s.deletedPeople] as const));
+  return mergePeople(base, added, edits, deleted);
 }
 
 export function useDevices() {
@@ -73,12 +84,18 @@ export function useContractors() {
   return useDemo((s) => s.dataset.master.contractors);
 }
 
-export function useTrips() {
-  return useDemo((s) => s.dataset.trips);
+/** Without deleted trips; a deleted vehicle's trips go with it. */
+export function useTrips(): Trip[] {
+  const [trips, deletedVehicles, deletedTrips] = useDemo(useShallow((s) => [s.dataset.trips, s.deletedVehicles, s.deletedTrips] as const));
+  return keptTrips(trips, deletedVehicles, deletedTrips);
 }
 
-export function useAttendance() {
-  return useDemo((s) => s.dataset.attendance);
+/** Deleted people's records are left out; people added during the demo get one record for today. */
+export function useAttendance(): AttendanceRecord[] {
+  const [base, added, edits, deleted, todayStart] = useDemo(
+    useShallow((s) => [s.dataset.attendance, s.addedPeople, s.personEdits, s.deletedPeople, s.dataset.todayStart] as const),
+  );
+  return mergeAttendance(base, added, edits, deleted, todayStart);
 }
 
 export function useThresholds() {
@@ -99,7 +116,8 @@ export function useFuelData(): FuelData {
 
 export function useFuelEvents() {
   const vehicles = useVehicles();
-  const [fuel, trips, th] = useDemo(useShallow((s) => [s.dataset.fuel, s.dataset.trips, s.thresholds] as const));
+  const trips = useTrips();
+  const [fuel, th] = useDemo(useShallow((s) => [s.dataset.fuel, s.thresholds] as const));
   return fuelEventsMemo(fuel, vehicles, trips, th);
 }
 
@@ -135,6 +153,9 @@ const allWeighments = memoLast(
   ],
 );
 
+const keptWeighments = memoLast(withoutIds<Weighment>);
+const keptSignals = memoLast(withoutIds<SignalRow>);
+
 const visitorSet = memoLast((v: string[]) => new Set(v));
 const wbMemo = memoLast(deriveWeighbridge);
 
@@ -151,12 +172,13 @@ export function useWeighbridge() {
       plates: x.ticketPlates,
       seconds: x.secondWeights,
       visitors: x.visitors,
+      deleted: x.deletedWeighments,
       th: x.thresholds,
     })),
   );
   return wbMemo(
     allDetections(s.baseD, s.liveD, s.corrections),
-    allWeighments(s.baseW, s.liveW, s.plates, s.seconds),
+    keptWeighments(allWeighments(s.baseW, s.liveW, s.plates, s.seconds), s.deleted),
     vehicles,
     visitorSet(s.visitors),
     s.th,
@@ -181,21 +203,22 @@ export function useSignals(): SignalRow[] {
   const fuelEvents = useFuelEvents();
   const fuelDaysList = useFuelDays();
   const wb = useWeighbridge();
+  const people = usePeople();
+  const trips = useTrips();
+  const attendance = useAttendance();
   const s = useDemo(
     useShallow((x) => ({
       generatedAt: x.dataset.generatedAt,
       todayStart: x.dataset.todayStart,
-      people: x.dataset.master.people,
       devices: x.dataset.master.devices,
-      trips: x.dataset.trips,
-      attendance: x.dataset.attendance,
       th: x.thresholds,
       actions: x.signalActions,
+      deleted: x.deletedSignals,
     })),
   );
   // deriveSignals takes one object, so memoise on its parts.
-  const signals = signalsInput(s.generatedAt, s.todayStart, vehicles, s.people, s.devices, s.trips, s.attendance, fuelEvents, fuelDaysList, wb, s.th);
-  return withStatus(signals, s.actions);
+  const signals = signalsInput(s.generatedAt, s.todayStart, vehicles, people, s.devices, trips, attendance, fuelEvents, fuelDaysList, wb, s.th);
+  return keptSignals(withStatus(signals, s.actions), s.deleted);
 }
 
 const signalsInput = memoLast(

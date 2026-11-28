@@ -16,7 +16,9 @@ export function AppShell() {
   const role = useUi((s) => s.role);
   const { pathname } = useLocation();
   const page = pageForPath(pathname);
-  if (!page || !canAccess(role, page.id)) {
+  // People (top bar) is open to every role; it is not one of the 12 menu items.
+  const people = pathname === "/people" || pathname.startsWith("/people/");
+  if (!people && (!page || !canAccess(role, page.id))) {
     return <Navigate to={getNavItem(getRole(role).landing).path} replace />;
   }
   return (

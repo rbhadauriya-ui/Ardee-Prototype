@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { NavLink, useNavigate } from "react-router";
 import { subMonths } from "date-fns";
 import type { DateRange as DayPickerRange } from "react-day-picker";
-import { Building2, CalendarDays, Lock, MapPin, UserRound } from "lucide-react";
+import { Building2, CalendarDays, Lock, MapPin, Network, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -26,9 +26,25 @@ export function TopBar() {
       <div className="ml-auto flex items-center gap-2">
         <SiteSelect />
         <DateRangeButton />
+        <PeopleLink />
         <RoleSelect />
       </div>
     </header>
+  );
+}
+
+/** People: reporting tree and profiles, open to every role. */
+function PeopleLink() {
+  return (
+    <NavLink
+      to="/people"
+      className={({ isActive }) =>
+        cn("hover:bg-accent inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-sm", isActive && "border-ring bg-accent font-medium")
+      }
+      title="Who reports to whom, and each person's profile"
+    >
+      <Network className="size-3.5" aria-hidden /> People
+    </NavLink>
   );
 }
 
