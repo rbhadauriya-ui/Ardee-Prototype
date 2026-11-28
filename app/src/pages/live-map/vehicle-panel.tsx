@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { ExternalLink, Pause, Play, RotateCcw, Route, Trash2, X } from "lucide-react";
 import { Pill } from "@/components/common/badges";
+import { useCanDelete } from "@/components/common/confirm-delete";
 import { PlateText } from "@/components/common/plate";
 import { Button } from "@/components/ui/button";
 import { getSite } from "@/config/sites";
@@ -65,6 +66,7 @@ export function VehiclePanel({
 }) {
   const { v, pos } = item;
   const [deleting, setDeleting] = useState(false);
+  const canDelete = useCanDelete();
   const site = getSite(v.homeSiteId);
   const frame = playback.frame;
   const tripCount = timeline.segments.length;
@@ -146,9 +148,11 @@ export function VehiclePanel({
               <Route /> Trips
             </Link>
           </Button>
-          <Button variant="outline" size="sm" className="text-status-danger" onClick={() => setDeleting(true)}>
-            <Trash2 /> Delete
-          </Button>
+          {canDelete && (
+            <Button variant="outline" size="sm" className="text-status-danger" onClick={() => setDeleting(true)}>
+              <Trash2 /> Delete
+            </Button>
+          )}
         </div>
         <DeleteVehicleDialog vehicle={deleting ? v : null} onClose={() => setDeleting(false)} onDeleted={onClose} />
 

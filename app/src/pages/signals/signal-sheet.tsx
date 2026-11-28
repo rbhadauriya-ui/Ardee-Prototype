@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { ArrowUpRight, CheckCircle2, CircleDot, Eye, RotateCcw, Trash2 } from "lucide-react";
 import { ConfirmDelete } from "@/components/common/confirm-delete";
+import { useCanDelete } from "@/components/common/confirm-delete";
 import { SeverityBadge, SignalStatusBadge, STATUS_LABEL } from "@/components/common/badges";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -34,6 +35,7 @@ function Body({ signal }: { signal: SignalRow }) {
   const setStatus = useDemo((s) => s.setSignalStatus);
   const [note, setNote] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const canDelete = useCanDelete();
   const deleteSignal = useDemo((s) => s.deleteSignal);
   const history = signalHistory(signal, actions);
   const Cat = CATEGORY_META[signal.category];
@@ -54,14 +56,16 @@ function Body({ signal }: { signal: SignalRow }) {
             <Cat.icon className="size-3.5" aria-hidden /> {Cat.label}
           </span>
         </div>
-        <SheetTitle className="flex items-center gap-2 text-lg">
+        <SheetTitle className="text-lg">
           {signal.title}
-          <span className="mr-6 ml-auto">
-            <Button variant="outline" size="sm" className="text-status-danger" onClick={() => setDeleting(true)}>
-            <Trash2 className="size-3.5" aria-hidden /> Delete
-          </Button>
-          </span>
         </SheetTitle>
+        {canDelete && (
+          <div>
+            <Button variant="outline" size="sm" className="text-status-danger" onClick={() => setDeleting(true)}>
+              <Trash2 className="size-3.5" aria-hidden /> Delete
+            </Button>
+          </div>
+        )}
         <ConfirmDelete
           open={deleting}
           onClose={() => setDeleting(false)}

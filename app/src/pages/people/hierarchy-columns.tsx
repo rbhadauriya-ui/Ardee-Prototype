@@ -194,64 +194,64 @@ function NodeCard({
   useEffect(() => clear, []);
   return (
     <Popover open={open} onOpenChange={setOpen}>
-    <PopoverAnchor asChild>
-    <div className="flex items-center gap-2" data-selected={selected}>
-      <button
-        type="button"
-        onMouseEnter={openSoon}
-        onMouseLeave={closeSoon}
-        onFocus={openSoon}
-        onBlur={closeSoon}
-        onClick={() => {
-          clear();
-          setOpen(true);
-          onSelect();
-        }}
-        aria-pressed={selected}
-        data-anchor="in"
-        className={cn(
-          "bg-card hover:border-ring/60 relative flex min-w-0 flex-1 items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors",
-          selected && "border-ring ring-ring/30 ring-2",
-          focus && "bg-accent",
-        )}
-      >
-        <span className="relative shrink-0">
-          <Avatar node={node} />
-          {presence && showPresence && (
-            <span className={cn("ring-card absolute -right-0.5 -bottom-0.5 size-3 rounded-full ring-2", DOT[presence.tone])} title={presence.label} aria-label={presence.label} />
-          )}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold">
-            {node.label}
-            {focus && <span className="text-status-info ml-1 text-xs font-medium">(this profile)</span>}
-          </span>
-          <span className="text-muted-foreground block truncate text-xs">
-            {node.sub}
-            {node.kind === "person" && node.hubId && ` · ${getSite(node.hubId).name}`}
-          </span>
-          {presence && showPresence && <span className="text-muted-foreground block truncate text-[11px]">{presence.label}</span>}
-        </span>
-        {node.person && (
-          <Link
-            to={`/people/${node.person.id}`}
-            onClick={(e) => e.stopPropagation()}
-            className="text-muted-foreground hover:text-foreground shrink-0"
-            aria-label={`Open ${node.label}'s profile`}
-            title="Open profile"
+      <PopoverAnchor asChild>
+        <div className="flex items-center gap-2" data-selected={selected}>
+          <button
+            type="button"
+            onMouseEnter={openSoon}
+            onMouseLeave={closeSoon}
+            onFocus={openSoon}
+            onBlur={closeSoon}
+            onClick={() => {
+              clear();
+              setOpen(true);
+              onSelect();
+            }}
+            aria-pressed={selected}
+            data-anchor="in"
+            className={cn(
+              "bg-card hover:border-ring/60 relative flex min-w-0 flex-1 items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors",
+              selected && "border-ring ring-ring/30 ring-2",
+              focus && "bg-accent",
+            )}
           >
-            <ExternalLink className="size-3.5" />
-          </Link>
-        )}
-      </button>
-      <span
-        data-anchor="out"
-        className={cn("w-9 shrink-0 rounded border text-center text-xs tabular-nums", node.total ? (selected ? "bg-primary text-primary-foreground border-primary" : "bg-card") : "invisible")}
-      >
-        {node.total || 0}
-      </span>
-    </div>
-    </PopoverAnchor>
+            <span className="relative shrink-0">
+              <Avatar node={node} />
+              {presence && showPresence && (
+                <span className={cn("ring-card absolute -right-0.5 -bottom-0.5 size-3 rounded-full ring-2", DOT[presence.tone])} title={presence.label} aria-label={presence.label} />
+              )}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold">
+                {node.label}
+                {focus && <span className="text-status-info ml-1 text-xs font-medium">(this profile)</span>}
+              </span>
+              <span className="text-muted-foreground block truncate text-xs">
+                {node.sub}
+                {node.kind === "person" && node.hubId && ` · ${getSite(node.hubId).name}`}
+              </span>
+              {presence && showPresence && <span className="text-muted-foreground block truncate text-[11px]">{presence.label}</span>}
+            </span>
+            {node.person && (
+              <Link
+                to={`/people/${node.person.id}`}
+                onClick={(e) => e.stopPropagation()}
+                className="text-muted-foreground hover:text-foreground shrink-0"
+                aria-label={`Open ${node.label}'s profile`}
+                title="Open profile"
+              >
+                <ExternalLink className="size-3.5" />
+              </Link>
+            )}
+          </button>
+          <span
+            data-anchor="out"
+            className={cn("w-9 shrink-0 rounded border text-center text-xs tabular-nums", node.total ? (selected ? "bg-primary text-primary-foreground border-primary" : "bg-card") : "invisible")}
+          >
+            {node.total || 0}
+          </span>
+        </div>
+      </PopoverAnchor>
       <PopoverContent
         side="right"
         align="start"

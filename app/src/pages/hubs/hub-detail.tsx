@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { startOfDay } from "date-fns";
 import { ArrowLeft, CalendarCheck, MapPin, Scale, Trash2 } from "lucide-react";
 import { Pill, SeverityBadge, SignalStatusBadge } from "@/components/common/badges";
+import { useCanDelete } from "@/components/common/confirm-delete";
 import { PlateText } from "@/components/common/plate";
 import { SimpleTable } from "@/components/common/simple-table";
 import { StatCard } from "@/components/common/stat-card";
@@ -56,6 +57,7 @@ function Detail({ siteId, back }: { siteId: SiteId; back: ReactNode }) {
   const navigate = useNavigate();
   const [deletingVehicle, setDeletingVehicle] = useState<Vehicle | null>(null);
   const [deletingPerson, setDeletingPerson] = useState<Person | null>(null);
+  const canDelete = useCanDelete();
   const generatedAt = useGeneratedAt();
   const h = useHubSummary(siteId)!;
   const people = usePeople();
@@ -177,11 +179,12 @@ function Detail({ siteId, back }: { siteId: SiteId; back: ReactNode }) {
                 {
                   key: "x",
                   header: <span className="sr-only">Actions</span>,
-                  cell: (v) => (
-                    <Button variant="ghost" size="sm" className="text-status-danger" aria-label={`Delete ${v.plate}`} onClick={(e) => (e.stopPropagation(), setDeletingVehicle(v))}>
-                      <Trash2 className="size-3.5" aria-hidden />
-                    </Button>
-                  ),
+                  cell: (v) =>
+                    canDelete ? (
+                      <Button variant="ghost" size="sm" className="text-status-danger" aria-label={`Delete ${v.plate}`} onClick={(e) => (e.stopPropagation(), setDeletingVehicle(v))}>
+                        <Trash2 className="size-3.5" aria-hidden />
+                      </Button>
+                    ) : null,
                 },
               ]}
             />
@@ -243,7 +246,7 @@ function Detail({ siteId, back }: { siteId: SiteId; back: ReactNode }) {
             showHubLevel={false}
             showTimes
             onPerson={(id) => navigate(`/attendance?person=${id}`)}
-            onDeletePerson={setDeletingPerson}
+            onDeletePerson={canDelete ? setDeletingPerson : undefined}
             footer={<p className="text-muted-foreground text-xs">Today. Employees by department, third-party personnel by company. The total equals the attendance summary above.</p>}
           />
         </Section>

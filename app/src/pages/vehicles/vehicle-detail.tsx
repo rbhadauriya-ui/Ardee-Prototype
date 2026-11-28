@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ArrowLeft, ExternalLink, Info, MapPinOff, Pencil, Trash2 } from "lucide-react";
 import { Pill, SeverityBadge, SignalStatusBadge } from "@/components/common/badges";
+import { useCanDelete } from "@/components/common/confirm-delete";
 import { PlateText } from "@/components/common/plate";
 import { SimpleTable, type Column } from "@/components/common/simple-table";
 import { StatCard } from "@/components/common/stat-card";
@@ -73,6 +74,7 @@ export function VehicleDetail() {
   const generatedAt = useGeneratedAt();
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const canDelete = useCanDelete();
 
   const vehicle = vehicles.find((v) => v.id === id);
   const row = useMemo(() => (vehicle ? buildRows([vehicle], devices, vendors, people)[0] : undefined), [vehicle, devices, vendors, people]);
@@ -201,9 +203,11 @@ export function VehicleDetail() {
           <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
             <Pencil className="size-4" aria-hidden /> Edit
           </Button>
-          <Button variant="outline" size="sm" className="text-status-danger" onClick={() => setDeleting(true)}>
-            <Trash2 className="size-4" aria-hidden /> Delete
-          </Button>
+          {canDelete && (
+            <Button variant="outline" size="sm" className="text-status-danger" onClick={() => setDeleting(true)}>
+              <Trash2 className="size-4" aria-hidden /> Delete
+            </Button>
+          )}
         </div>
       </div>
 

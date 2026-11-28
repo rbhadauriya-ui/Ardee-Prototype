@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { startOfDay } from "date-fns";
 import { Network, Pencil, Trash2 } from "lucide-react";
 import { Pill } from "@/components/common/badges";
+import { useCanDelete } from "@/components/common/confirm-delete";
 import { Button } from "@/components/ui/button";
 import { PlateText } from "@/components/common/plate";
 import { SimpleTable } from "@/components/common/simple-table";
@@ -34,6 +35,7 @@ function Body({ personId, onClose }: { personId: string; onClose: () => void }) 
   const person = usePeople().find((p) => p.id === personId);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const canDelete = useCanDelete();
   const vehicle = useVehicles().find((v) => v.id === person?.vehicleId);
   const allAttendance = useAttendance();
   const allTrips = useTrips();
@@ -71,20 +73,22 @@ function Body({ personId, onClose }: { personId: string; onClose: () => void }) 
           <Pill tone={person.category === "employee" ? "info" : "neutral"} dot={false}>
             {person.category === "employee" ? "Employee" : "Third party"}
           </Pill>
-          <span className="mr-6 ml-auto flex gap-2">
-            <Button asChild variant="outline" size="sm">
-              <Link to={`/people/${person.id}`}>
-                <Network className="size-3.5" aria-hidden /> Profile
-              </Link>
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-              <Pencil className="size-3.5" aria-hidden /> Edit
-            </Button>
+        </SheetTitle>
+        <div className="flex gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link to={`/people/${person.id}`}>
+              <Network className="size-3.5" aria-hidden /> Profile
+            </Link>
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+            <Pencil className="size-3.5" aria-hidden /> Edit
+          </Button>
+          {canDelete && (
             <Button variant="outline" size="sm" className="text-status-danger" onClick={() => setDeleting(true)}>
               <Trash2 className="size-3.5" aria-hidden /> Delete
             </Button>
-          </span>
-        </SheetTitle>
+          )}
+        </div>
         <PersonFormDialog open={editing} onOpenChange={setEditing} person={person} />
         <DeletePersonDialog person={deleting ? person : null} onClose={() => setDeleting(false)} onDeleted={onClose} />
         <SheetDescription>

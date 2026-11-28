@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { ConfirmDelete } from "@/components/common/confirm-delete";
+import { useCanDelete } from "@/components/common/confirm-delete";
 import { Pill } from "@/components/common/badges";
 import { PlateImage, PlateText } from "@/components/common/plate";
 import { Button } from "@/components/ui/button";
@@ -101,6 +102,7 @@ function TicketBody({ w, wb }: { w: WeighmentView; wb: WeighbridgeView }) {
   const correct = useCorrectPlate(wb);
   const [tagging, setTagging] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const canDelete = useCanDelete();
   const deleteWeighment = useDemo((s) => s.deleteWeighment);
   const [editPlate, setEditPlate] = useState(!w.plate);
   const [kg, setKg] = useState("");
@@ -118,14 +120,16 @@ function TicketBody({ w, wb }: { w: WeighmentView; wb: WeighbridgeView }) {
           {w.live && <Pill tone="info" dot={false}>Live</Pill>}
           {w.manualWeight && <Pill tone="neutral">Weight typed in</Pill>}
         </div>
-        <SheetTitle className="flex items-center gap-2 text-lg">
+        <SheetTitle className="text-lg">
           Ticket {w.id}
-          <span className="mr-6 ml-auto">
-            <Button variant="outline" size="sm" className="text-status-danger" onClick={() => setDeleting(true)}>
-            <Trash2 className="size-3.5" aria-hidden /> Delete
-          </Button>
-          </span>
         </SheetTitle>
+        {canDelete && (
+          <div>
+            <Button variant="outline" size="sm" className="text-status-danger" onClick={() => setDeleting(true)}>
+              <Trash2 className="size-3.5" aria-hidden /> Delete
+            </Button>
+          </div>
+        )}
         <ConfirmDelete
           open={deleting}
           onClose={() => setDeleting(false)}

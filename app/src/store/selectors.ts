@@ -20,7 +20,7 @@ import type {
 import { deriveWeighbridge } from "@/data/weighbridge";
 import { useMinute } from "./clock";
 import { useDemo } from "./demo";
-import { mergeAttendance as applyAttendance, mergePeople as applyPeople, mergeVehicles as applyVehicles, tripsWithout, withoutIds } from "./overlay";
+import { devicesWithout, mergeAttendance as applyAttendance, mergePeople as applyPeople, mergeVehicles as applyVehicles, tripsWithout, withoutIds } from "./overlay";
 
 /*
  * Read hooks for pages. Each derivation is memoised on its inputs (by
@@ -72,8 +72,12 @@ export function usePeople(): Person[] {
   return mergePeople(base, added, edits, deleted);
 }
 
+const keptDevices = memoLast(devicesWithout);
+
+/** Without the devices of deleted vehicles. */
 export function useDevices() {
-  return useDemo((s) => s.dataset.master.devices);
+  const [devices, deleted] = useDemo(useShallow((s) => [s.dataset.master.devices, s.deletedVehicles] as const));
+  return keptDevices(devices, deleted);
 }
 
 export function useVendors() {
@@ -206,18 +210,18 @@ export function useSignals(): SignalRow[] {
   const people = usePeople();
   const trips = useTrips();
   const attendance = useAttendance();
+  const devices = useDevices();
   const s = useDemo(
     useShallow((x) => ({
       generatedAt: x.dataset.generatedAt,
       todayStart: x.dataset.todayStart,
-      devices: x.dataset.master.devices,
       th: x.thresholds,
       actions: x.signalActions,
       deleted: x.deletedSignals,
     })),
   );
   // deriveSignals takes one object, so memoise on its parts.
-  const signals = signalsInput(s.generatedAt, s.todayStart, vehicles, people, s.devices, trips, attendance, fuelEvents, fuelDaysList, wb, s.th);
+  const signals = signalsInput(s.generatedAt, s.todayStart, vehicles, people, devices, trips, attendance, fuelEvents, fuelDaysList, wb, s.th);
   return keptSignals(withStatus(signals, s.actions), s.deleted);
 }
 

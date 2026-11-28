@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { startOfDay } from "date-fns";
 import { Download, Info, UserPlus } from "lucide-react";
 import { Pill } from "@/components/common/badges";
+import { useCanDelete } from "@/components/common/confirm-delete";
 import { FilterBar, FilterSelect, SearchInput } from "@/components/common/filters";
 import { PlateText } from "@/components/common/plate";
 import { SimpleTable, type Column } from "@/components/common/simple-table";
@@ -40,6 +41,7 @@ export function DriversPage() {
   const [params, setParams] = useSearchParams();
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<Person | null>(null);
+  const canDelete = useCanDelete();
   const [search, setSearch] = useState("");
   const [hub, setHub] = useState<"all" | SiteId>("all");
   const [category, setCategory] = useState<"all" | PersonCategory>("all");
@@ -153,11 +155,12 @@ export function DriversPage() {
     {
       key: "act",
       header: <span className="sr-only">Actions</span>,
-      cell: (r) => (
-        <Button variant="ghost" size="sm" className="text-status-danger" aria-label={`Delete ${r.p.name}`} onClick={(e) => (e.stopPropagation(), setDeleting(r.p))}>
-          Delete
-        </Button>
-      ),
+      cell: (r) =>
+        canDelete ? (
+          <Button variant="ghost" size="sm" className="text-status-danger" aria-label={`Delete ${r.p.name}`} onClick={(e) => (e.stopPropagation(), setDeleting(r.p))}>
+            Delete
+          </Button>
+        ) : null,
     },
   ];
 

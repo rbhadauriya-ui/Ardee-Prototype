@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { Download, Info, Plus } from "lucide-react";
 import { Pill } from "@/components/common/badges";
+import { useCanDelete } from "@/components/common/confirm-delete";
 import { FilterBar, FilterSelect, SearchInput } from "@/components/common/filters";
 import { PlateText } from "@/components/common/plate";
 import { SimpleTable, type Column } from "@/components/common/simple-table";
@@ -52,6 +53,7 @@ export function VehicleList() {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Vehicle | undefined>();
   const [deleting, setDeleting] = useState<Vehicle | undefined>();
+  const canDelete = useCanDelete();
 
   const rows = useMemo(
     () =>
@@ -134,9 +136,11 @@ export function VehicleList() {
           <Button variant="ghost" size="sm" onClick={(e) => (e.stopPropagation(), navigate(detailPath(r.v.id)))}>
             View
           </Button>
-          <Button variant="ghost" size="sm" className="text-status-danger" aria-label={`Delete ${r.v.plate}`} onClick={(e) => (e.stopPropagation(), setDeleting(r.v))}>
-            Delete
-          </Button>
+          {canDelete && (
+            <Button variant="ghost" size="sm" className="text-status-danger" aria-label={`Delete ${r.v.plate}`} onClick={(e) => (e.stopPropagation(), setDeleting(r.v))}>
+              Delete
+            </Button>
+          )}
         </div>
       ),
     },

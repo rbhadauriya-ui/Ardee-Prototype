@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Route, Routes, useSearchParams } from "react-router";
 import { AlertTriangle, Download, UserPlus } from "lucide-react";
 import { Pill } from "@/components/common/badges";
+import { useCanDelete } from "@/components/common/confirm-delete";
 import { FilterBar, FilterSelect, SearchInput } from "@/components/common/filters";
 import { SimpleTable, type Column } from "@/components/common/simple-table";
 import { StatCard } from "@/components/common/stat-card";
@@ -80,6 +81,7 @@ function AttendanceMain() {
   const [params, setParams] = useSearchParams();
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<Person | null>(null);
+  const canDelete = useCanDelete();
   const [tab, setTab] = useState<Tab>((params.get("tab") as Tab) ?? "people");
   const [category, setCategory] = useState<"all" | PersonCategory>("all");
   const [shift, setShift] = useState<"all" | Shift>("all");
@@ -202,11 +204,12 @@ function AttendanceMain() {
     {
       key: "act",
       header: <span className="sr-only">Actions</span>,
-      cell: (r) => (
-        <Button variant="ghost" size="sm" className="text-status-danger" aria-label={`Delete ${r.person.name}`} onClick={(e) => (e.stopPropagation(), setDeleting(r.person))}>
-          Delete
-        </Button>
-      ),
+      cell: (r) =>
+        canDelete ? (
+          <Button variant="ghost" size="sm" className="text-status-danger" aria-label={`Delete ${r.person.name}`} onClick={(e) => (e.stopPropagation(), setDeleting(r.person))}>
+            Delete
+          </Button>
+        ) : null,
     },
   ];
 
@@ -450,7 +453,7 @@ function AttendanceMain() {
               statuses={reconcileParts}
               showTimes={!multiDay}
               onPerson={(id) => setParam("person", id)}
-              onDeletePerson={setDeleting}
+              onDeletePerson={canDelete ? setDeleting : undefined}
               footer={
                 <p className="text-muted-foreground text-xs">
                   Grouped from each person's hub, category, department (employees) or company (third party). Counts are {unit}; the total row equals the tiles above

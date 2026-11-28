@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 import { Pill } from "@/components/common/badges";
+import { useCanDelete } from "@/components/common/confirm-delete";
 import { PlateText } from "@/components/common/plate";
 import { SimpleTable } from "@/components/common/simple-table";
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,7 @@ export function PersonProfilePage() {
   const trips = useTrips();
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const canDelete = useCanDelete();
 
   const person = people.find((p) => p.id === personId);
   // The tree follows the site in view; a person from another site is shown within their own hub.
@@ -108,14 +110,14 @@ export function PersonProfilePage() {
         <div className="ml-auto flex items-center gap-2">
           <FieldsButton />
           {official && (
-            <>
-          <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-            <Pencil className="size-4" aria-hidden /> Edit
-          </Button>
-          <Button variant="outline" size="sm" className="text-status-danger" onClick={() => setDeleting(true)}>
-            <Trash2 className="size-4" aria-hidden /> Delete
-          </Button>
-            </>
+            <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+              <Pencil className="size-4" aria-hidden /> Edit
+            </Button>
+          )}
+          {canDelete && (
+            <Button variant="outline" size="sm" className="text-status-danger" onClick={() => setDeleting(true)}>
+              <Trash2 className="size-4" aria-hidden /> Delete
+            </Button>
           )}
         </div>
       </div>

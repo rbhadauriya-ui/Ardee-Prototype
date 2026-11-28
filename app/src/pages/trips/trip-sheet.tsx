@@ -3,6 +3,7 @@ import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router";
 import { Pill } from "@/components/common/badges";
+import { useCanDelete } from "@/components/common/confirm-delete";
 import { DeleteTripDialog } from "./delete-trip-dialog";
 import { PlateText } from "@/components/common/plate";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -31,6 +32,7 @@ export function TripSheet({ tripId, onClose }: { tripId: string | null; onClose:
 
 function Body({ tripId, onClose }: { tripId: string; onClose: () => void }) {
   const [deleting, setDeleting] = useState(false);
+  const canDelete = useCanDelete();
   const { now } = useFilters();
   const nowMs = now.getTime();
   const minute = useMinute();
@@ -61,12 +63,14 @@ function Body({ tripId, onClose }: { tripId: string; onClose: () => void }) {
         <SheetTitle className="flex flex-wrap items-center gap-2 text-lg">
           <span className="font-mono text-base">{trip.id}</span>
           <Pill tone={TRIP_STATUS_TONE[trip.status]}>{TRIP_STATUS_LABEL[trip.status]}</Pill>
-          <span className="mr-6 ml-auto">
-            <Button variant="outline" size="sm" className="text-status-danger" onClick={() => setDeleting(true)}>
-            <Trash2 className="size-3.5" aria-hidden /> Delete
-          </Button>
-          </span>
         </SheetTitle>
+        {canDelete && (
+          <div>
+            <Button variant="outline" size="sm" className="text-status-danger" onClick={() => setDeleting(true)}>
+              <Trash2 className="size-3.5" aria-hidden /> Delete
+            </Button>
+          </div>
+        )}
         <DeleteTripDialog trip={deleting ? trip : null} now={nowMs} onClose={() => setDeleting(false)} onDeleted={onClose} />
         <SheetDescription>
           {trip.from.label} → {trip.to.label} · {getSite(trip.siteId).name}

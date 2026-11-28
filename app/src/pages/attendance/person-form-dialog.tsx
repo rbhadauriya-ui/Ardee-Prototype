@@ -11,6 +11,7 @@ import { SHIFT_HOURS } from "@/data/attendance";
 import { ARDEE_COMPANY } from "@/data/master";
 import { formatPlate } from "@/data/plates";
 import type { Person, PersonCategory, Shift } from "@/data/types";
+import { useShallow } from "zustand/react/shallow";
 import { useDemo } from "@/store/demo";
 import { useContractors, usePeople, useVehicles, useVendors } from "@/store/selectors";
 
@@ -24,8 +25,14 @@ function maskMobile(digits: string): string {
   return `+91 ${d.slice(0, 2)}xxx x${d.slice(-4)}`;
 }
 
-function nextId(people: readonly Person[], prefix: "EMP" | "TP"): string {
-  const max = people.filter((p) => p.id.startsWith(`${prefix}-`)).reduce((m, p) => Math.max(m, Number(p.id.slice(prefix.length + 1)) || 0), 0);
+/**
+ * The next free ID. Pass every ID ever used in this demo, deleted ones
+ * included: a deleted generated person's ID stays hidden until Reset, so
+ * reusing it would hide the new person too.
+ */
+export function nextPersonId(usedIds: Iterable<string>, prefix: "EMP" | "TP"): string {
+  let max = 0;
+  for (const id of usedIds) if (id.startsWith(`${prefix}-`)) max = Math.max(max, Number(id.slice(prefix.length + 1)) || 0);
   return `${prefix}-${String(max + 1).padStart(4, "0")}`;
 }
 
@@ -87,6 +94,7 @@ function PersonForm({
   onCancel: () => void;
 }) {
   const people = usePeople();
+  const [generatedPeople, addedPeople, deletedPeople] = useDemo(useShallow((s) => [s.dataset.master.people, s.addedPeople, s.deletedPeople] as const));
   const vehicles = useVehicles();
   const vendors = useVendors();
   const contractors = useContractors();
@@ -136,7 +144,8 @@ function PersonForm({
   const submit = () => {
     setTried(true);
     if (errors.length) return;
-    const id = person?.id ?? nextId(people, thirdParty ? "TP" : "EMP");
+    const usedIds = [...generatedPeople, ...addedPeople].map((p) => p.id).concat(deletedPeople);
+    const id = person?.id ?? nextPersonId(usedIds, thirdParty ? "TP" : "EMP");
     const vehicle = isDriver && vehicleId !== NONE ? vehicleId : undefined;
     const fields: Omit<Person, "id" | "category" | "mobile"> = {
       name: name.trim(),

@@ -100,6 +100,10 @@ Use the actions on `useDemo()` (in `store/demo.ts`):
 
 - `addVehicle`, `editVehicle`
 - `addPerson`, `editPerson` (employees, third party, drivers; Add/Edit on Attendance and Drivers)
+- `deleteVehicle`, `deletePerson`, `deleteTrip`, `deleteWeighment`, `deleteSignal` (Delete is shown to Management only). The rules, in `store/overlay.ts`:
+  - A deleted vehicle takes its trips, fuel events and devices (dash camera, fuel sensor) with it, so totals still reconcile. Its driver is unassigned. Its past weighments read as "Unregistered vehicle".
+  - A deleted person takes their attendance records with it; a vehicle they drove is left without a driver.
+  - A record added during the demo is simply removed. A generated record is hidden until Reset, so its plate or person ID can't be reused until then.
 - `setSignalStatus`
 - `correctDetectionPlate`, `correctTicketPlate`, `tagPlate`
 - `setThresholds`

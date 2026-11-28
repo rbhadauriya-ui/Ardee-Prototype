@@ -1,6 +1,6 @@
 import { attendanceDeviceId } from "@/data/master";
 import { dayKey } from "@/data/time";
-import type { AttendanceRecord, Person, Trip, Vehicle } from "@/data/types";
+import type { AttendanceRecord, Device, Person, Trip, Vehicle } from "@/data/types";
 
 /*
  * Pure helpers that apply the demo overlay (things added, edited or deleted
@@ -29,6 +29,13 @@ export function tripsWithout(trips: readonly Trip[], deletedVehicles: readonly s
   const goneV = new Set(deletedVehicles);
   const goneT = new Set(deletedTrips);
   return trips.filter((t) => !goneV.has(t.vehicleId) && !goneT.has(t.id));
+}
+
+/** Devices without those fitted to deleted vehicles (dash cameras, fuel sensors). */
+export function devicesWithout(devices: readonly Device[], deletedVehicles: readonly string[]): Device[] {
+  if (deletedVehicles.length === 0) return devices as Device[];
+  const gone = new Set(deletedVehicles);
+  return devices.filter((d) => !d.vehicleId || !gone.has(d.vehicleId));
 }
 
 /** Records (weighment tickets, signals) without the ids deleted during the demo. */

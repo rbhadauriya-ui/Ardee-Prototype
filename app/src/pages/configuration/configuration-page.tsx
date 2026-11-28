@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { Pencil, Plus, RotateCcw, Save, Trash2, UserPlus } from "lucide-react";
 import { Pill } from "@/components/common/badges";
+import { useCanDelete } from "@/components/common/confirm-delete";
 import { SearchInput } from "@/components/common/filters";
 import { PlateText } from "@/components/common/plate";
 import { SimpleTable } from "@/components/common/simple-table";
@@ -126,6 +127,7 @@ function VehiclesTab() {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Vehicle | null>(null);
   const [deleting, setDeleting] = useState<Vehicle | null>(null);
+  const canDelete = useCanDelete();
   const n = q.trim().toUpperCase().replace(/[\s-]/g, "");
   const rows = vehicles
     .filter((v) => !n || v.id.includes(n) || v.model.toUpperCase().includes(q.trim().toUpperCase()))
@@ -172,9 +174,11 @@ function VehiclesTab() {
                 <Button variant="ghost" size="sm" onClick={() => setEditing(v)} aria-label={`Edit ${v.plate}`}>
                   <Pencil className="size-3.5" aria-hidden /> Edit
                 </Button>
-                <Button variant="ghost" size="sm" className="text-status-danger" onClick={() => setDeleting(v)} aria-label={`Delete ${v.plate}`}>
-                  <Trash2 className="size-3.5" aria-hidden />
-                </Button>
+                {canDelete && (
+                  <Button variant="ghost" size="sm" className="text-status-danger" onClick={() => setDeleting(v)} aria-label={`Delete ${v.plate}`}>
+                    <Trash2 className="size-3.5" aria-hidden />
+                  </Button>
+                )}
               </span>
             ),
           },
@@ -193,6 +197,7 @@ function PeopleTab() {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Person | null>(null);
   const [deleting, setDeleting] = useState<Person | null>(null);
+  const canDelete = useCanDelete();
   const needle = q.trim().toLowerCase();
   const rows = people
     .filter((p) => !needle || p.name.toLowerCase().includes(needle) || p.id.toLowerCase().includes(needle) || p.company.toLowerCase().includes(needle))
@@ -239,9 +244,11 @@ function PeopleTab() {
                 <Button variant="ghost" size="sm" onClick={() => setEditing(p)} aria-label={`Edit ${p.name}`}>
                   <Pencil className="size-3.5" aria-hidden /> Edit
                 </Button>
-                <Button variant="ghost" size="sm" className="text-status-danger" onClick={() => setDeleting(p)} aria-label={`Delete ${p.name}`}>
-                  <Trash2 className="size-3.5" aria-hidden />
-                </Button>
+                {canDelete && (
+                  <Button variant="ghost" size="sm" className="text-status-danger" onClick={() => setDeleting(p)} aria-label={`Delete ${p.name}`}>
+                    <Trash2 className="size-3.5" aria-hidden />
+                  </Button>
+                )}
               </span>
             ),
           },

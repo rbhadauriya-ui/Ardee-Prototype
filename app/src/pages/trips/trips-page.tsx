@@ -256,7 +256,7 @@ export function TripsPage() {
       />
       <div className="space-y-4 p-6">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-          <StatCard label="Total trips" value={fmtNum(base.length)} sub={`incl. ${fmtNum(count("cancelled"))} cancelled · ${vehicleFilter !== "all" ? formatPlate(vehicleFilter) : `${new Set(base.map((t) => t.vehicleId)).size} vehicles`}`} active={status === "all" && tab === "trips"} onClick={() => (setStatus("all"), setTab("trips"))} />
+          <StatCard label="Trips run" value={fmtNum(base.length - count("cancelled"))} sub={`${fmtNum(count("cancelled"))} cancelled, not counted · ${vehicleFilter !== "all" ? formatPlate(vehicleFilter) : `${new Set(base.map((t) => t.vehicleId)).size} vehicles`}`} active={status === "all" && tab === "trips"} onClick={() => (setStatus("all"), setTab("trips"))} />
           <StatCard label="Completed" value={fmtNum(count("completed"))} tone="success" active={status === "completed"} onClick={() => toggleStatus("completed")} />
           <StatCard label="In progress" value={fmtNum(count("in_progress"))} tone="info" active={status === "in_progress"} onClick={() => toggleStatus("in_progress")} />
           <StatCard label="Cancelled" value={fmtNum(count("cancelled"))} active={status === "cancelled"} onClick={() => toggleStatus("cancelled")} />

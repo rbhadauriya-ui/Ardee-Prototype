@@ -32,6 +32,8 @@ interface HubRow {
 }
 
 const ASSIGN_TYPES = new Set(["wb.unmatched", "anpr.unregistered"]);
+/** The Fuel Alerts card: refuels, drops and low fuel (sensor health is shown on its own line). */
+const FUEL_ALERT_TYPES = new Set(["fuel.refuel", "fuel.drop", "fuel.low"]);
 const REVIEW_TYPES = new Set(["fuel.drop", "gps.overspeed", "wb.overload", "wb.tare_mismatch", "anpr.check", "anpr.failed"]);
 
 function actionLabel(s: SignalRow): string {
@@ -87,10 +89,13 @@ export function OverviewPage() {
   const refuels = fuelInRange.filter((e) => e.type === "refuel");
   const drops = fuelInRange.filter((e) => e.type === "drop");
   const lowFuel = fuelInRange.filter((e) => e.type === "low_fuel");
-  const fuelAlerts = useMemo(
+  // Doc 4.2 "Fuel Alerts": open fuel drain/drop, refuelling and low-fuel alerts (not sensor health).
+  const openFuel = useMemo(
     () => signals.filter((s) => s.category === "fuel" && s.status === "open" && inSite(s.siteId, site) && inRange(s.time, range)),
     [signals, site, range],
   );
+  const fuelAlerts = openFuel.filter((s) => FUEL_ALERT_TYPES.has(s.type));
+  const sensorsOffline = openFuel.filter((s) => s.type === "fuel.sensor_offline").length;
   const openDrops = fuelAlerts.filter((s) => s.type === "fuel.drop").length;
   const openLow = fuelAlerts.filter((s) => s.type === "fuel.low").length;
 
@@ -262,7 +267,7 @@ export function OverviewPage() {
             label="Fuel Alerts"
             icon={<Fuel className="size-3.5" aria-hidden />}
             value={fuelAlerts.length}
-            sub={`open · ${openDrops} drops · ${openLow} low fuel`}
+            sub={`open · ${openDrops} drops · ${openLow} low fuel${sensorsOffline ? ` · ${sensorsOffline} sensor${sensorsOffline === 1 ? "" : "s"} offline` : ""}`}
             tone={openDrops ? "danger" : fuelAlerts.length ? "warning" : "neutral"}
             onClick={go("fuel-energy", "/fuel-energy?tab=events")}
           />

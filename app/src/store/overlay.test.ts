@@ -16,7 +16,8 @@ import { buildDataset } from "@/data/dataset";
 import { kmSoFar } from "@/data/trips";
 import type { Person, Vehicle } from "@/data/types";
 import { useDemo } from "./demo";
-import { mergeAttendance, mergePeople, mergeVehicles, tripsWithout, withoutIds } from "./overlay";
+import { nextPersonId } from "@/pages/attendance/person-form-dialog";
+import { devicesWithout, mergeAttendance, mergePeople, mergeVehicles, tripsWithout, withoutIds } from "./overlay";
 
 // Saturday 28 Nov 2026, mid-morning.
 const NOW = new Date(2026, 10, 28, 11, 30);
@@ -89,6 +90,25 @@ describe("overlay helpers", () => {
     expect(kept).toHaveLength(data.trips.length - 1);
     expect(kept.some((t) => t.id === a.id)).toBe(false);
     expect(kept.some((t) => t.id === b.id)).toBe(true);
+  });
+
+  it("a deleted vehicle's devices go with it", () => {
+    const fitted = vehicles.find((v) => v.dashcamId && v.fuelSensorId)!;
+    const kept = devicesWithout(data.master.devices, [fitted.id]);
+    expect(kept.some((d) => d.vehicleId === fitted.id)).toBe(false);
+    expect(kept.length).toBe(data.master.devices.length - 2);
+    expect(devicesWithout(data.master.devices, [])).toBe(data.master.devices);
+  });
+
+  it("a new person's ID never reuses a deleted person's ID (review: TP-0035 / EMP-0080)", () => {
+    const visible = people.filter((p) => p.id !== "TP-0035").map((p) => p.id);
+    // The visible list alone would hand out TP-0035 again, which stays hidden.
+    expect(nextPersonId(visible, "TP")).toBe("TP-0035");
+    expect(nextPersonId([...people.map((p) => p.id), "TP-0035"], "TP")).toBe("TP-0036");
+    expect(nextPersonId(people.map((p) => p.id), "EMP")).toBe("EMP-0081");
+    // And the new id is visible after the merge.
+    const merged = mergePeople(people, [newPerson({ id: "TP-0036", category: "third_party" })], {}, ["TP-0035"]);
+    expect(merged.some((p) => p.id === "TP-0036")).toBe(true);
   });
 
   it("withoutIds drops deleted records and leaves the list alone otherwise", () => {

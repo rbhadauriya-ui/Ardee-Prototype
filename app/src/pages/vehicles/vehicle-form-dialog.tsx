@@ -54,6 +54,8 @@ function VehicleForm({ vehicle, defaultSite, onDone, onCancel }: { vehicle?: Veh
   const addVehicle = useDemo((s) => s.addVehicle);
   const editVehicle = useDemo((s) => s.editVehicle);
   const editPerson = useDemo((s) => s.editPerson);
+  // A deleted generated vehicle keeps its id hidden until Reset, so its plate can't be added again.
+  const deletedVehicles = useDemo((s) => s.deletedVehicles);
 
   const [plate, setPlate] = useState(vehicle ? formatPlate(vehicle.id) : "");
   const [category, setCategory] = useState<VehicleCategory>(vehicle?.category ?? "Truck");
@@ -77,7 +79,9 @@ function VehicleForm({ vehicle, defaultSite, onDone, onCancel }: { vehicle?: Veh
         ? "Not an Indian plate format, e.g. TS 09 UC 5336 or 22 BH 1234 AB."
         : vehicles.some((v) => v.id === id)
           ? `${formatPlate(id)} is already registered.`
-          : undefined;
+          : deletedVehicles.includes(id)
+            ? `${formatPlate(id)} was deleted in this demo. Reset demo data to bring it back.`
+            : undefined;
   const tareKg = Number(tare);
   const capacityKg = Number(capacity);
   const weightError = !(tareKg > 0) || !(capacityKg >= 0) ? "Tare must be above 0 kg and capacity 0 kg or more." : undefined;
