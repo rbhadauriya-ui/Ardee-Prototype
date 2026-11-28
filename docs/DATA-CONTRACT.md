@@ -66,7 +66,7 @@ TS 12 UE 0199 and TS 09 UC 5336 are kept off today's generated weighments. That 
 | Distance Travelled | Sum of `kmSoFar(trip, now)` over the same trips. It must equal the Trips page total. |
 | Hubs | `SITES` (7) |
 | Attendance | Today's `useAttendance()` records: checked in / checked out / yet to check in |
-| Fuel Alerts | `useSignals()` with `category === "fuel"`, `status === "open"`, time in range |
+| Fuel Alerts | `useSignals()` with `type` in `fuel.refuel`, `fuel.drop`, `fuel.low`, `status === "open"`, time in range: the requirements' "open fuel drain/drop, refuelling and low-fuel alerts" (12 today). Sensor health (`fuel.sensor_offline`) and `fuel.abnormal` aren't counted; show sensors offline on their own line. |
 | Weighbridge | `useWeighbridge().weighments` with `first.time` in range |
 
 Filter with `inRange(t, range)` and `inSite(siteId, site)` from `selectors.ts`, and `range` / `site` from `useFilters()`.
