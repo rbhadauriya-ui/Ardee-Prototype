@@ -1,5 +1,8 @@
 import { useState } from "react";
 import { toast } from "sonner";
+import { Trash2 } from "lucide-react";
+import { ConfirmDelete } from "@/components/common/confirm-delete";
+import { useCanDelete } from "@/components/common/confirm-delete";
 import { Pill } from "@/components/common/badges";
 import { PlateImage, PlateText } from "@/components/common/plate";
 import { Button } from "@/components/ui/button";
@@ -98,6 +101,9 @@ function TicketBody({ w, wb }: { w: WeighmentView; wb: WeighbridgeView }) {
   const setSecond = useDemo((s) => s.setSecondWeight);
   const correct = useCorrectPlate(wb);
   const [tagging, setTagging] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const canDelete = useCanDelete();
+  const deleteWeighment = useDemo((s) => s.deleteWeighment);
   const [editPlate, setEditPlate] = useState(!w.plate);
   const [kg, setKg] = useState("");
   const v = w.vehicleId ? vehicles.find((x) => x.id === w.vehicleId) : undefined;
@@ -114,7 +120,31 @@ function TicketBody({ w, wb }: { w: WeighmentView; wb: WeighbridgeView }) {
           {w.live && <Pill tone="info" dot={false}>Live</Pill>}
           {w.manualWeight && <Pill tone="neutral">Weight typed in</Pill>}
         </div>
-        <SheetTitle className="text-lg">Ticket {w.id}</SheetTitle>
+        <SheetTitle className="text-lg">
+          Ticket {w.id}
+        </SheetTitle>
+        {canDelete && (
+          <div>
+            <Button variant="outline" size="sm" className="text-status-danger" onClick={() => setDeleting(true)}>
+              <Trash2 className="size-3.5" aria-hidden /> Delete
+            </Button>
+          </div>
+        )}
+        <ConfirmDelete
+          open={deleting}
+          onClose={() => setDeleting(false)}
+          onConfirm={() => {
+            deleteWeighment(w.id);
+            setDeleting(false);
+            toast.success(`Ticket ${w.id} deleted`, { description: "Reset demo data brings it back." });
+          }}
+          title={`Delete ticket ${w.id}?`}
+          points={[
+            "It leaves the weighbridge transaction counts here and on the Overview.",
+            w.linkedDetectionIds.length ? `Its ${w.linkedDetectionIds.length} ANPR read${w.linkedDetectionIds.length === 1 ? "" : "s"} stay, no longer linked to a ticket.` : "No ANPR read is linked to it.",
+            "Weighment tickets are normally kept as records; deleting is for the demo only.",
+          ]}
+        />
         <SheetDescription>
           {site.name} · {w.direction === "outward" ? "Outward (loading)" : "Inward (delivery)"} · {w.material}
         </SheetDescription>

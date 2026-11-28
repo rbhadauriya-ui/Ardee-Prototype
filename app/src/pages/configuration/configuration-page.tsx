@@ -2,8 +2,9 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
-import { RotateCcw, Save } from "lucide-react";
+import { Pencil, Plus, RotateCcw, Save, Trash2, UserPlus } from "lucide-react";
 import { Pill } from "@/components/common/badges";
+import { useCanDelete } from "@/components/common/confirm-delete";
 import { SearchInput } from "@/components/common/filters";
 import { PlateText } from "@/components/common/plate";
 import { SimpleTable } from "@/components/common/simple-table";
@@ -26,6 +27,10 @@ import { useDemo } from "@/store/demo";
 import { useFilters } from "@/store/filters";
 import { useContractors, useDevices, useFuelEvents, useGeneratedAt, usePeople, useSignals, useTrips, useVehicles, useVendors, useWeighbridge } from "@/store/selectors";
 import { useUi } from "@/store/ui";
+import { DeletePersonDialog } from "../attendance/delete-person-dialog";
+import { PersonFormDialog } from "../attendance/person-form-dialog";
+import { DeleteVehicleDialog } from "../vehicles/delete-vehicle-dialog";
+import { VehicleFormDialog } from "../vehicles/vehicle-form-dialog";
 
 type Tab = "sites" | "vehicles" | "people" | "devices" | "vendors" | "thresholds" | "settings" | "demo";
 
@@ -117,17 +122,33 @@ function VehiclesTab() {
   const vehicles = useVehicles();
   const vendors = useVendors();
   const people = usePeople();
+  const edited = useDemo((s) => s.vehicleEdits);
   const [q, setQ] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Vehicle | null>(null);
+  const [deleting, setDeleting] = useState<Vehicle | null>(null);
+  const canDelete = useCanDelete();
   const n = q.trim().toUpperCase().replace(/[\s-]/g, "");
-  const rows = vehicles.filter((v) => !n || v.id.includes(n) || v.model.toUpperCase().includes(q.trim().toUpperCase()));
+  const rows = vehicles
+    .filter((v) => !n || v.id.includes(n) || v.model.toUpperCase().includes(q.trim().toUpperCase()))
+    // Vehicles added during the demo first, newest on top, so a new entry is visible right away.
+    .map((v, i) => ({ v, i }))
+    .sort((a, b) => Number(Boolean(b.v.addedInDemo)) - Number(Boolean(a.v.addedInDemo)) || (a.v.addedInDemo ? b.i - a.i : a.i - b.i))
+    .map((x) => x.v);
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-3">
         <SearchInput value={q} onChange={setQ} placeholder="Search plate or model" />
         <span className="text-muted-foreground text-xs">
-          {vehicles.length} vehicles. Add and edit them on the Vehicles page.
+          {vehicles.length} vehicles. Ownership, fitment and status can't be edited: the demo counts depend on them.
         </span>
+        <Button size="sm" className="ml-auto" onClick={() => setAdding(true)}>
+          <Plus className="size-4" aria-hidden /> Add vehicle
+        </Button>
       </div>
+      <VehicleFormDialog open={adding} onOpenChange={setAdding} />
+      <VehicleFormDialog open={Boolean(editing)} onOpenChange={(o) => !o && setEditing(null)} vehicle={editing ?? undefined} />
+      <DeleteVehicleDialog vehicle={deleting} onClose={() => setDeleting(null)} />
       <SimpleTable
         dense
         rows={rows}
@@ -144,7 +165,23 @@ function VehiclesTab() {
           { key: "t", header: "Tare", numeric: true, cell: (v) => fmtKg(v.tareKg) },
           { key: "cap", header: "Capacity", numeric: true, cell: (v) => (v.capacityKg ? fmtKg(v.capacityKg) : "–") },
           { key: "d", header: "Driver", cell: (v) => <span className="text-xs">{people.find((p) => p.id === v.driverId)?.name ?? "–"}</span> },
-          { key: "x", header: "", cell: (v) => (v.addedInDemo ? <Pill tone="info" dot={false}>Added in demo</Pill> : null) },
+          { key: "x", header: "", cell: (v) => (v.addedInDemo ? <Pill tone="info" dot={false}>Added in demo</Pill> : edited[v.id] ? <Pill tone="neutral" dot={false}>Edited</Pill> : null) },
+          {
+            key: "e",
+            header: <span className="sr-only">Edit</span>,
+            cell: (v) => (
+              <span className="flex">
+                <Button variant="ghost" size="sm" onClick={() => setEditing(v)} aria-label={`Edit ${v.plate}`}>
+                  <Pencil className="size-3.5" aria-hidden /> Edit
+                </Button>
+                {canDelete && (
+                  <Button variant="ghost" size="sm" className="text-status-danger" onClick={() => setDeleting(v)} aria-label={`Delete ${v.plate}`}>
+                    <Trash2 className="size-3.5" aria-hidden />
+                  </Button>
+                )}
+              </span>
+            ),
+          },
         ]}
       />
     </div>
@@ -153,9 +190,19 @@ function VehiclesTab() {
 
 function PeopleTab() {
   const people = usePeople();
+  const added = useDemo((s) => s.addedPeople);
+  const edited = useDemo((s) => s.personEdits);
+  const addedIds = useMemo(() => new Set(added.map((p) => p.id)), [added]);
   const [q, setQ] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Person | null>(null);
+  const [deleting, setDeleting] = useState<Person | null>(null);
+  const canDelete = useCanDelete();
   const needle = q.trim().toLowerCase();
-  const rows = people.filter((p) => !needle || p.name.toLowerCase().includes(needle) || p.id.toLowerCase().includes(needle) || p.company.toLowerCase().includes(needle));
+  const rows = people
+    .filter((p) => !needle || p.name.toLowerCase().includes(needle) || p.id.toLowerCase().includes(needle) || p.company.toLowerCase().includes(needle))
+    // People added during the demo first, newest on top, so a new entry is visible right away.
+    .sort((a, b) => Number(addedIds.has(b.id)) - Number(addedIds.has(a.id)) || (addedIds.has(a.id) ? b.id.localeCompare(a.id) : 0));
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-3">
@@ -163,7 +210,13 @@ function PeopleTab() {
         <span className="text-muted-foreground text-xs">
           {people.filter((p) => p.category === "employee").length} employees, {people.filter((p) => p.category === "third_party").length} third-party. Mobile numbers are masked.
         </span>
+        <Button size="sm" className="ml-auto" onClick={() => setAdding(true)}>
+          <UserPlus className="size-4" aria-hidden /> Add person
+        </Button>
       </div>
+      <PersonFormDialog open={adding} onOpenChange={setAdding} />
+      <PersonFormDialog open={Boolean(editing)} onOpenChange={(o) => !o && setEditing(null)} person={editing ?? undefined} />
+      <DeletePersonDialog person={deleting} onClose={() => setDeleting(null)} />
       <SimpleTable<Person>
         dense
         rows={rows}
@@ -178,6 +231,27 @@ function PeopleTab() {
           { key: "s", header: "Shift", cell: (p) => <span className="text-xs">{SHIFT_HOURS[p.shift].label}</span> },
           { key: "m", header: "Mobile", cell: (p) => <span className="font-mono text-xs">{p.mobile}</span> },
           { key: "v", header: "Vehicle", cell: (p) => (p.vehicleId ? <PlateText plate={p.vehicleId} /> : "–") },
+          {
+            key: "x",
+            header: "",
+            cell: (p) => (addedIds.has(p.id) ? <Pill tone="info" dot={false}>Added in demo</Pill> : edited[p.id] ? <Pill tone="neutral" dot={false}>Edited</Pill> : null),
+          },
+          {
+            key: "e",
+            header: <span className="sr-only">Edit</span>,
+            cell: (p) => (
+              <span className="flex">
+                <Button variant="ghost" size="sm" onClick={() => setEditing(p)} aria-label={`Edit ${p.name}`}>
+                  <Pencil className="size-3.5" aria-hidden /> Edit
+                </Button>
+                {canDelete && (
+                  <Button variant="ghost" size="sm" className="text-status-danger" onClick={() => setDeleting(p)} aria-label={`Delete ${p.name}`}>
+                    <Trash2 className="size-3.5" aria-hidden />
+                  </Button>
+                )}
+              </span>
+            ),
+          },
         ]}
       />
     </div>
@@ -394,6 +468,11 @@ function DemoTab() {
       corrections: Object.keys(s.plateCorrections).length + Object.keys(s.ticketPlates).length,
       tagged: s.addedVehicles.length,
       visitors: s.visitors.length,
+      vehiclesEdited: Object.keys(s.vehicleEdits).length,
+      vehiclesDeleted: s.deletedVehicles.length,
+      peopleDeleted: s.deletedPeople.length,
+      peopleAdded: s.addedPeople.length,
+      peopleEdited: Object.keys(s.personEdits).filter((id) => !s.addedPeople.some((p) => p.id === id)).length,
       actions: Object.values(s.signalActions).reduce((n, a) => n + a.length, 0),
     })),
   );
@@ -431,6 +510,8 @@ function DemoTab() {
           <li>Live weighments: {overlay.live} (from {overlay.reads} live ANPR reads)</li>
           <li>Plates corrected: {overlay.corrections}</li>
           <li>Plates tagged to a vendor: {overlay.tagged}; marked as visitors: {overlay.visitors}</li>
+          <li>Vehicles edited: {overlay.vehiclesEdited}; deleted: {overlay.vehiclesDeleted}</li>
+          <li>People added: {overlay.peopleAdded}; people edited: {overlay.peopleEdited}; deleted: {overlay.peopleDeleted}</li>
           <li>Signal status changes: {overlay.actions}</li>
         </ul>
       </section>
@@ -466,4 +547,5 @@ function DemoTab() {
     </div>
   );
 }
+
 

@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { ArrowUpRight, CheckCircle2, CircleDot, Eye, RotateCcw } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, CircleDot, Eye, RotateCcw, Trash2 } from "lucide-react";
+import { ConfirmDelete } from "@/components/common/confirm-delete";
+import { useCanDelete } from "@/components/common/confirm-delete";
 import { SeverityBadge, SignalStatusBadge, STATUS_LABEL } from "@/components/common/badges";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -32,6 +34,9 @@ function Body({ signal }: { signal: SignalRow }) {
   const actions = useSignalActions(signal.id);
   const setStatus = useDemo((s) => s.setSignalStatus);
   const [note, setNote] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const canDelete = useCanDelete();
+  const deleteSignal = useDemo((s) => s.deleteSignal);
   const history = signalHistory(signal, actions);
   const Cat = CATEGORY_META[signal.category];
 
@@ -51,7 +56,31 @@ function Body({ signal }: { signal: SignalRow }) {
             <Cat.icon className="size-3.5" aria-hidden /> {Cat.label}
           </span>
         </div>
-        <SheetTitle className="text-lg">{signal.title}</SheetTitle>
+        <SheetTitle className="text-lg">
+          {signal.title}
+        </SheetTitle>
+        {canDelete && (
+          <div>
+            <Button variant="outline" size="sm" className="text-status-danger" onClick={() => setDeleting(true)}>
+              <Trash2 className="size-3.5" aria-hidden /> Delete
+            </Button>
+          </div>
+        )}
+        <ConfirmDelete
+          open={deleting}
+          onClose={() => setDeleting(false)}
+          onConfirm={() => {
+            deleteSignal(signal.id);
+            setDeleting(false);
+            toast.success(`Signal deleted: ${signal.title}`, { description: "Reset demo data brings it back." });
+          }}
+          title="Delete this signal?"
+          points={[
+            `${signal.title} · ${signal.subject.label}`,
+            "It leaves the Signals inbox, the Overview's action list and its counts, with its status history.",
+            "To close a signal and keep a record, use Resolve instead.",
+          ]}
+        />
         <SheetDescription>{signal.subject.label}</SheetDescription>
       </SheetHeader>
 

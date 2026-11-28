@@ -25,7 +25,7 @@ Everything is generated in the browser when the app loads, from fixed seeds. The
 | Data | Hook | Notes |
 |---|---|---|
 | Vehicles (50) | `useVehicles()` | 35 Ardee GPS-fitted (28 online: 18 `moving`, 6 `stopped`, 4 `idle`; 7 `offline`), 3 Ardee not fitted, 12 vendor. `status` is the status right now. Includes vehicles added during the demo. |
-| People (115) | `usePeople()` | 80 employees (30 drivers) + 35 third-party (15 vendor drivers). `isDriver`, `vehicleId`, `hubId`, `shift`. Mobile numbers are masked on purpose. |
+| People (115) | `usePeople()` | 80 employees (30 drivers) + 35 third-party (15 vendor drivers). `isDriver`, `vehicleId`, `hubId`, `shift`. Mobile numbers are masked on purpose. Includes people added during the demo (they get one attendance record for today: yet to check in). |
 | Devices | `useDevices()` | 35 dash cams, 20 fuel sensors, 7 attendance devices (Unit 4's is offline), 3 ANPR cameras, 3 weighbridge indicators |
 | Vendors, contractors | `useVendors()`, `useContractors()` | Siddhi Vinayaka Transport is real; the other names are made up. |
 | Trips | `useTrips()` | 90 days for the 35 fitted vehicles: `start`, `end`, `from`/`to` places with coordinates, `km`, `maxSpeedKmh`, `status`. Moving vehicles have exactly one `in_progress` trip, which spans now. Use `kmSoFar(trip, now)` for a trip in progress. |
@@ -99,6 +99,11 @@ Signals and other pages link to these. Please keep them working:
 Use the actions on `useDemo()` (in `store/demo.ts`):
 
 - `addVehicle`, `editVehicle`
+- `addPerson`, `editPerson` (employees, third party, drivers; Add/Edit on Attendance and Drivers)
+- `deleteVehicle`, `deletePerson`, `deleteTrip`, `deleteWeighment`, `deleteSignal` (Delete is shown to Management only). The rules, in `store/overlay.ts`:
+  - A deleted vehicle takes its trips, fuel events and devices (dash camera, fuel sensor) with it, so totals still reconcile. Its driver is unassigned. Its past weighments read as "Unregistered vehicle".
+  - A deleted person takes their attendance records with it; a vehicle they drove is left without a driver.
+  - A record added during the demo is simply removed. A generated record is hidden until Reset, so its plate or person ID can't be reused until then.
 - `setSignalStatus`
 - `correctDetectionPlate`, `correctTicketPlate`, `tagPlate`
 - `setThresholds`
