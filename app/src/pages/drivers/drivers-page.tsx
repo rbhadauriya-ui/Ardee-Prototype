@@ -214,7 +214,7 @@ export function DriversPage() {
       <div className="space-y-4 p-6">
         <AttendanceKpiPanel
           title="Driver attendance"
-          subtitle="Today's overview"
+          subtitle=""
           k={kpis}
           items={kpiStatusItems(kpis, { today: true, past: false })}
           ownLabel="Own (Ardee)"
@@ -226,8 +226,7 @@ export function DriversPage() {
 
         <div className="text-muted-foreground flex items-start gap-2 rounded-md border border-dashed px-3 py-2 text-xs">
           <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          Attendance comes from the hub's attendance device (face / card punch), not from the vehicle's GPS. Driver attendance and vehicle tracking are separate data sources. Tiles show today; the
-          driver profile shows history for {rangeText}.
+          Attendance comes from the hub's attendance device (face / card punch), not from the vehicle's GPS. Driver attendance and vehicle tracking are separate data sources. The driver profile shows their history for {rangeText}.
         </div>
 
         <FilterBar>
