@@ -194,7 +194,11 @@ export function OverviewPage() {
 
   const weighments = useMemo(() => wb.weighments.filter((w) => inSite(w.siteId, site) && inRange(w.first.time, range)), [wb, site, range]);
   const wbCompleted = weighments.filter((w) => w.status === "completed").length;
-  const wbNetKg = weighments.reduce((s, w) => s + (w.status === "completed" && w.netKg ? w.netKg : 0), 0);
+  // Net weight of completed tickets, split by direction: outward = material leaving, inward = arriving.
+  const wbNetKg = (direction: "inward" | "outward") =>
+    weighments.reduce((s, w) => s + (w.status === "completed" && w.direction === direction && w.netKg ? w.netKg : 0), 0);
+  const wbOutKg = wbNetKg("outward");
+  const wbInKg = wbNetKg("inward");
   const wbSites = sites.filter((s) => s.weighbridge);
 
   const visibleSignals = useMemo(() => signals.filter((s) => canSeeSignal(role, s) && inSite(s.siteId, site)), [signals, role, site]);
@@ -401,10 +405,10 @@ export function OverviewPage() {
           <StatCard
             label="Weighbridge Transactions"
             icon={<Scale className="size-3.5" aria-hidden />}
-            value={weighments.length}
+            value={wbSites.length ? <Ratio part={fmtTonnes(wbOutKg)} whole={weighments.length} /> : weighments.length}
             sub={
               wbSites.length
-                ? `${wbCompleted} completed · ${weighments.length - wbCompleted} open${wbNetKg > 0 ? ` · ${fmtNum(wbNetKg / 1000)} t net` : ""}`
+                ? `material out (net) / transactions · ${wbCompleted} completed · ${weighments.length - wbCompleted} open · ${fmtTonnes(wbInKg)} in`
                 : "no weighbridge here"
             }
             onClick={go("weighbridge", "/weighbridge?tab=weighments")}
@@ -513,13 +517,19 @@ function KpiRow({ title, note, className, children }: { title: string; note: str
 }
 
 /** "100 / 109": present out of scheduled. */
-function Ratio({ part, whole }: { part: number; whole: number }) {
+/** "100 / 109", or "320 t / 49" when the part is already formatted. */
+function Ratio({ part, whole }: { part: number | string; whole: number }) {
   return (
     <>
-      {fmtNum(part)}
+      {typeof part === "number" ? fmtNum(part) : part}
       <span className="text-muted-foreground text-base font-medium"> / {fmtNum(whole)}</span>
     </>
   );
+}
+
+/** "320.4 t": the Weighbridge page's "Material out / in (net)" format, so the two read the same. */
+function fmtTonnes(kg: number): string {
+  return `${fmtNum(kg / 1000, 1)} t`;
 }
 
 interface AttendanceGroup {

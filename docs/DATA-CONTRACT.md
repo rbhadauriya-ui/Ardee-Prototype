@@ -86,7 +86,7 @@ Everyone's attendance (employees and third-party staff too) stays on the Attenda
 | Distance Travelled | Sum of `kmSoFar(trip, now)` over the same trips. It must equal the Trips page total. |
 | Fuel Consumed | `useFuelDays()` for fuel-sensor vehicles, whole days from `startOfDay(range.from)`: the Fuel & Energy page's "Consumed" card. Sub line: km / L from the same days. |
 | Fuel Alerts | `useSignals()` with `type` in `fuel.refuel`, `fuel.drop`, `fuel.low`, `status === "open"`, time in range: the requirements' "open fuel drain/drop, refuelling and low-fuel alerts" (12 today). Litres come from the matching fuel events. Sensor health (`fuel.sensor_offline`) and `fuel.abnormal` aren't counted; sensors offline are shown in the sub line. |
-| Weighbridge Transactions | `useWeighbridge().weighments` with `first.time` in range; sub line: completed / open and net tonnes of the completed ones |
+| Weighbridge Transactions | `useWeighbridge().weighments` with `first.time` in range. Value = material out (net) / transactions: the net tonnes of completed `outward` tickets, then the ticket count (42 today). Sub line: completed / open and the net tonnes in (completed `inward`). Tonnes match the Weighbridge page's "Material out / in (net)" cards. |
 
 **Row 4: charts** (`src/pages/overview/overview-charts.tsx`)
 
