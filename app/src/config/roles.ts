@@ -59,7 +59,7 @@ export const ROLES: readonly Role[] = [
     label: "HR / Operations",
     landing: "attendance",
     pages: ["overview", "hubs", "attendance", "drivers", "inventory", "reports"],
-    signalCategories: ["attendance"],
+    signalCategories: ["attendance", "inventory"],
   },
 ];
 
