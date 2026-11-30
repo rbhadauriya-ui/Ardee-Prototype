@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
 import { getSite } from "@/config/sites";
-import { buildInventory, storeName, type Bunk, type InventoryData, type Part, type PartCategory, type PartMove } from "@/data/inventory";
+import { buildInventory, storeName, type Bunk, type FuelMove, type InventoryData, type Part, type PartCategory, type PartMove } from "@/data/inventory";
 import { useDemo } from "./demo";
 
 /*
@@ -26,6 +26,8 @@ export interface InventoryOverlay {
   deletedParts: string[];
   liveMoves: PartMove[];
   bunkEdits: Record<string, BunkPatch>;
+  /** Fuel deliveries logged during the demo (Receive fuel on Bunk stock). */
+  liveFuelMoves: FuelMove[];
 }
 
 const EMPTY: InventoryOverlay = {
@@ -37,6 +39,7 @@ const EMPTY: InventoryOverlay = {
   deletedParts: [],
   liveMoves: [],
   bunkEdits: {},
+  liveFuelMoves: [],
 };
 
 export interface InventoryEditsState extends InventoryOverlay {
@@ -50,6 +53,8 @@ export interface InventoryEditsState extends InventoryOverlay {
   deletePart: (id: string) => void;
   addMove: (m: PartMove) => void;
   editBunk: (id: string, patch: BunkPatch) => void;
+  /** Log a fuel delivery (tanker or barrels) into a store. */
+  addFuelMove: (m: FuelMove) => void;
   reset: () => void;
 }
 
@@ -97,6 +102,7 @@ function makeEditsStore(persistName: string, baseItems: (inv: InventoryData) => 
         deletePart: (id) => set((s) => ({ deletedParts: s.deletedParts.includes(id) ? s.deletedParts : [...s.deletedParts, id] })),
         addMove: (m) => set((s) => ({ liveMoves: [...s.liveMoves, { ...m, live: true }] })),
         editBunk: (id, patch) => set((s) => ({ bunkEdits: { ...s.bunkEdits, [id]: { ...s.bunkEdits[id], ...patch } } })),
+        addFuelMove: (m) => set((s) => ({ liveFuelMoves: [...s.liveFuelMoves, m] })),
         reset: () => set(EMPTY),
       }),
       {
@@ -112,7 +118,9 @@ function makeEditsStore(persistName: string, baseItems: (inv: InventoryData) => 
           deletedParts: s.deletedParts,
           liveMoves: s.liveMoves,
           bunkEdits: s.bunkEdits,
+          liveFuelMoves: s.liveFuelMoves,
         }),
+        merge: (persisted, current) => ({ ...current, ...(persisted as Partial<InventoryOverlay>), liveFuelMoves: (persisted as Partial<InventoryOverlay>)?.liveFuelMoves ?? [] }),
       },
     ),
   );
@@ -184,6 +192,7 @@ function overlayOf(s: InventoryEditsState): InventoryOverlay {
     deletedParts: s.deletedParts,
     liveMoves: s.liveMoves,
     bunkEdits: s.bunkEdits,
+    liveFuelMoves: s.liveFuelMoves,
   };
 }
 
@@ -198,10 +207,12 @@ const mergeMaintenance = memoLast(
     deletedParts: string[],
     liveMoves: PartMove[],
     bunkEdits: Record<string, BunkPatch>,
+    liveFuelMoves: FuelMove[],
   ): InventoryView => {
-    const o = { addedCategories, categoryNames, deletedCategories, addedParts, partEdits, deletedParts, liveMoves, bunkEdits };
+    const o = { addedCategories, categoryNames, deletedCategories, addedParts, partEdits, deletedParts, liveMoves, bunkEdits, liveFuelMoves };
     return {
       ...inv,
+      fuelMoves: liveFuelMoves.length ? [...inv.fuelMoves, ...liveFuelMoves].sort((a, b) => a.time - b.time) : inv.fuelMoves,
       bunks: inv.bunks.map((b) => {
         const e = bunkEdits[b.id];
         if (!e) return b;
@@ -223,14 +234,14 @@ const mergeOps = memoLast(
     partEdits: Record<string, Partial<Part>>,
     deletedParts: string[],
     liveMoves: PartMove[],
-  ): StockBook => bookOf(inv.opsCategories, inv.opsItems, inv.openingOps, inv.opsMoves, { addedCategories, categoryNames, deletedCategories, addedParts, partEdits, deletedParts, liveMoves, bunkEdits: {} }),
+  ): StockBook => bookOf(inv.opsCategories, inv.opsItems, inv.openingOps, inv.opsMoves, { addedCategories, categoryNames, deletedCategories, addedParts, partEdits, deletedParts, liveMoves, bunkEdits: {}, liveFuelMoves: [] }),
 );
 
 /** Fuel stores and Workshop Stores (maintenance spares), with the demo's edits applied. */
 export function useInventory(): InventoryView {
   const ds = useDemo((s) => s.dataset);
   const o = useInventoryEdits(useShallow(overlayOf));
-  return mergeMaintenance(inventoryFor(ds), o.addedCategories, o.categoryNames, o.deletedCategories, o.addedParts, o.partEdits, o.deletedParts, o.liveMoves, o.bunkEdits);
+  return mergeMaintenance(inventoryFor(ds), o.addedCategories, o.categoryNames, o.deletedCategories, o.addedParts, o.partEdits, o.deletedParts, o.liveMoves, o.bunkEdits, o.liveFuelMoves);
 }
 
 /** Inventory (operations: plant and site supplies), with the demo's edits applied. */

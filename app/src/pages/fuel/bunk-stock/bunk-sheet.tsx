@@ -1,3 +1,5 @@
+import { Fuel } from "lucide-react";
+import { ReceiveFuelDialog } from "./receive-fuel-dialog";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -33,6 +35,7 @@ function Body({ bunkId }: { bunkId: string }) {
   const nowMs = now.getTime();
   const inv = useInventory();
   const canEdit = useCanEditInventory();
+  const [receiving, setReceiving] = useState(false);
   const view = useMemo(() => {
     const b = inv.bunks.find((x) => x.id === bunkId);
     return b ? bunkViews([b], inv.openingFuel, inv.fuelMoves, nowMs)[0] : undefined;
@@ -57,6 +60,14 @@ function Body({ bunkId }: { bunkId: string }) {
         <SheetDescription>
           {view.id} · {getSite(view.siteId).name}, {getSite(view.siteId).location} · {storageLabel(view)} · {rangeText}
         </SheetDescription>
+        {canEdit && (
+          <div>
+            <Button size="sm" onClick={() => setReceiving(true)}>
+              <Fuel className="size-4" aria-hidden /> Receive fuel
+            </Button>
+          </div>
+        )}
+        <ReceiveFuelDialog open={receiving} onOpenChange={setReceiving} stores={[view]} defaultStoreId={view.id} />
       </SheetHeader>
       <div className="space-y-5 p-4">
         <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">

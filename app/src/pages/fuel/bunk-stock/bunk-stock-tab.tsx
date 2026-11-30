@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { Download, Info, X } from "lucide-react";
+import { Download, Fuel, Info, X } from "lucide-react";
 import { Pill } from "@/components/common/badges";
 import { FilterBar, FilterSelect, SearchInput } from "@/components/common/filters";
 import { PlateText } from "@/components/common/plate";
@@ -16,7 +16,9 @@ import { fmtDateTime, fmtL, fmtNum, fmtWhen, pct } from "@/lib/format";
 import { useFilters } from "@/store/filters";
 import { useInventory } from "@/store/inventory";
 import { inRange, inSite } from "@/store/selectors";
+import { useCanEditInventory } from "@/pages/workshop/access";
 import { BunkSheet } from "./bunk-sheet";
+import { ReceiveFuelDialog } from "./receive-fuel-dialog";
 import { BUNK_STATUS, barrelStockText, deliveryBarrels, deliveryText, fmtRs, fmtSigned, receiptValue, runningBalances, stockBarClass, storageLabel, variancePct } from "./bunk-shared";
 
 type SubTab = "bunks" | "ledger" | "reconciliation";
@@ -40,8 +42,12 @@ export function BunkStockTab() {
   const [search, setSearch] = useState("");
   const [reconShow, setReconShow] = useState<ReconShow>("all");
   const [openBunk, setOpenBunk] = useState<string | null>(null);
+  const [receiving, setReceiving] = useState(false);
+  const canEdit = useCanEditInventory();
 
-  const bunks = useMemo(() => bunkViews(inv.bunks.filter((b) => inSite(b.siteId, site)), inv.openingFuel, inv.fuelMoves, nowMs), [inv, site, nowMs]);
+  // As of now, or the latest delivery just logged (the shared clock ticks every 30 s).
+  const asOf = Math.max(nowMs, inv.fuelMoves.at(-1)?.time ?? 0);
+  const bunks = useMemo(() => bunkViews(inv.bunks.filter((b) => inSite(b.siteId, site)), inv.openingFuel, inv.fuelMoves, asOf), [inv, site, asOf]);
   const bunkIds = useMemo(() => new Set(bunks.map((b) => b.id)), [bunks]);
   const bunkName = useMemo(() => new Map(inv.bunks.map((b) => [b.id, b.name])), [inv.bunks]);
   const bunkById = useMemo(() => new Map(inv.bunks.map((b) => [b.id, b])), [inv.bunks]);
@@ -361,8 +367,13 @@ export function BunkStockTab() {
             )}
             {tab !== "bunks" && <SearchInput value={search} onChange={setSearch} placeholder={tab === "ledger" ? "Vehicle, supplier or invoice" : "Search vehicle"} />}
           </FilterBar>
+          {canEdit && bunks.length > 0 && (
+            <Button size="sm" className="ml-auto" onClick={() => setReceiving(true)}>
+              <Fuel className="size-4" aria-hidden /> Receive fuel
+            </Button>
+          )}
           {tab === "ledger" && (
-            <Button variant="outline" size="sm" className="ml-auto" onClick={exportCsv}>
+            <Button variant="outline" size="sm" className={canEdit && bunks.length > 0 ? undefined : "ml-auto"} onClick={exportCsv}>
               <Download className="size-4" aria-hidden /> Export CSV
             </Button>
           )}
@@ -416,6 +427,7 @@ export function BunkStockTab() {
         </TabsContent>
       </Tabs>
 
+      <ReceiveFuelDialog open={receiving} onOpenChange={setReceiving} stores={bunks} />
       <BunkSheet bunkId={openBunk} onClose={() => setOpenBunk(null)} />
     </div>
   );
