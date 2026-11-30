@@ -223,7 +223,7 @@ export function SettingsForm({ view }: { view: BunkView }) {
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="bunk-capacity">Capacity (L)</Label>
-          <Input id="bunk-capacity" type="number" inputMode="numeric" min={1} step={barrels && barrelL > 0 ? barrelL : 100} value={capacity} onChange={(e) => setCapacity(e.target.value)} aria-invalid={Boolean(capError)} />
+          <Input id="bunk-capacity" type="number" inputMode="numeric" min={0} step={barrels && barrelL > 0 ? barrelL : 1} value={capacity} onChange={(e) => setCapacity(e.target.value)} aria-invalid={Boolean(capError)} />
           {capError && <p className="text-status-danger text-xs">{capError}</p>}
         </div>
         <div className="space-y-1.5">

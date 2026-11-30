@@ -15,7 +15,7 @@ import { csvName, downloadCsv, toCsv, type CsvColumn } from "@/lib/csv";
 import { fmtDateTime, fmtL, fmtNum, fmtWhen, pct } from "@/lib/format";
 import { useFilters } from "@/store/filters";
 import { useInventory } from "@/store/inventory";
-import { inRange, inSite } from "@/store/selectors";
+import { inSite } from "@/store/selectors";
 import { useCanEditInventory } from "@/pages/workshop/access";
 import { BunkSheet } from "./bunk-sheet";
 import { ReceiveFuelDialog } from "./receive-fuel-dialog";
@@ -57,7 +57,12 @@ export function BunkStockTab() {
   const balances = useMemo(() => runningBalances(inv.openingFuel, inv.fuelMoves), [inv.openingFuel, inv.fuelMoves]);
 
   // Every move at a bunk in scope, in the date range, newest first.
-  const scopedMoves = useMemo(() => inv.fuelMoves.filter((m) => bunkIds.has(m.bunkId) && inRange(m.time, range)).reverse(), [inv.fuelMoves, bunkIds, range]);
+  // A range ending now stretches to the latest delivery just logged.
+  const rangeTo = range.to.getTime() >= nowMs - 60_000 ? Math.max(range.to.getTime(), asOf) : range.to.getTime();
+  const scopedMoves = useMemo(
+    () => inv.fuelMoves.filter((m) => bunkIds.has(m.bunkId) && m.time >= range.from.getTime() && m.time <= rangeTo).reverse(),
+    [inv.fuelMoves, bunkIds, range, rangeTo],
+  );
   const receipts = scopedMoves.filter((m) => m.kind === "receipt");
   const issues = scopedMoves.filter((m) => m.kind === "issue");
   const flagged = issues.filter((m) => isVarianceFlag(m));

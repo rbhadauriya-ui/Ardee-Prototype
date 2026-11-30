@@ -112,7 +112,7 @@ export function ReportsPage() {
             <div className="ml-auto flex items-center gap-2">
               <SearchInput value={q} onChange={setQ} placeholder="Filter rows" />
               <Button onClick={exportCsv} disabled={shown.length === 0}>
-                <Download className="size-4" aria-hidden /> Export CSV ({shown.length.toLocaleString("en-IN")} rows)
+                <Download className="size-4" aria-hidden /> Export CSV ({shown.length.toLocaleString("en-IN")} {shown.length === 1 ? "row" : "rows"})
               </Button>
             </div>
           </div>

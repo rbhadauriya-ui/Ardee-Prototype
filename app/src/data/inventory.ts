@@ -47,9 +47,9 @@ export function storeName(siteName: string, storage: FuelStorage): string {
   return storage === "barrels" ? `${siteName} barrel store` : `${siteName} site bunk`;
 }
 
-/** Full barrels in a barrel store (rounded down), or undefined for a tank. */
+/** Barrels in a barrel store (to the nearest barrel, matching the litres shown), or undefined for a tank. */
 export function barrelsOf(b: Pick<Bunk, "storage" | "barrelL">, litres: number): number | undefined {
-  return b.storage === "barrels" ? Math.floor(litres / (b.barrelL ?? BARREL_L)) : undefined;
+  return b.storage === "barrels" ? Math.round(litres / (b.barrelL ?? BARREL_L)) : undefined;
 }
 
 export interface FuelMove {
