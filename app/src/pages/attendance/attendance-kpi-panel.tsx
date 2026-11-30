@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { InfoTip } from "@/components/common/info-tip";
 import type { Tone } from "@/components/common/stat-card";
 import { fmtNum } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -61,11 +62,15 @@ export function AttendanceKpiPanel({
       </div>
 
       <div className="grid gap-2 sm:grid-cols-3">
-        <Box label="Total" active={active === "all"} onClick={onAll}>
+        <Box label="Total" info={`Registered at the hubs in view. ${own} = Ardee employees; ${contract} = third-party (contract or vendor) staff.`} active={active === "all"} onClick={onAll}>
           <Big>{fmtNum(k.people)}</Big>
           <Split own={own} contract={contract} a={k.own} b={k.contract} />
         </Box>
-        <Box label="Rostered" onClick={onAll}>
+        <Box
+          label="Rostered"
+          info={`Expected to work: everyone except those on leave or their weekly off. % of ${unit === "people" ? "workforce" : unit} = rostered ÷ total.${unit === "people" ? "" : " Over several days, each person-day counts once."}`}
+          onClick={onAll}
+        >
           <div className="flex items-baseline gap-2">
             <Big>{fmtNum(k.rostered)}</Big>
             <span className="text-muted-foreground text-xs">
@@ -74,7 +79,7 @@ export function AttendanceKpiPanel({
           </div>
           <Split own={own} contract={contract} a={k.rosteredSplit.own} b={k.rosteredSplit.contract} />
         </Box>
-        <Box label="Present">
+        <Box label="Present" info={`Checked in or checked out (past days: punched in, with or without a punch out). The % next to ${own} and ${contract} is utilisation: how many of that group's rostered staff are present.`}>
           <Big className="text-status-success">{fmtNum(k.present)}</Big>
           <Split own={own} contract={contract} a={k.presentSplit.own} b={k.presentSplit.contract} pctA={k.ownUtilisationPct} pctB={k.contractUtilisationPct} />
         </Box>
@@ -83,7 +88,10 @@ export function AttendanceKpiPanel({
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
         {items.map((it) => (
           <button key={it.key} type="button" onClick={() => onPick(it.key)} aria-pressed={active === it.key} className={tile(active === it.key, true)} title={it.caption || undefined}>
-            <div className="text-muted-foreground truncate text-xs font-medium">{it.label}</div>
+            <div className="text-muted-foreground flex items-center justify-between gap-1 text-xs font-medium">
+              <span className="truncate">{it.label}</span>
+              <InfoTip text={it.info} />
+            </div>
             <div className={cn("text-xl leading-tight font-bold tabular-nums", VALUE_TONE[it.tone])}>{fmtNum(it.value)}</div>
             {it.caption && <div className="text-muted-foreground truncate text-[11px]">{it.caption}</div>}
           </button>
@@ -113,10 +121,13 @@ function Split({ own, contract, a, b, pctA, pctB }: { own: string; contract: str
   );
 }
 
-function Box({ label, children, onClick, active }: { label: string; children: ReactNode; onClick?: () => void; active?: boolean }) {
+function Box({ label, info, children, onClick, active }: { label: string; info: string; children: ReactNode; onClick?: () => void; active?: boolean }) {
   const body = (
     <>
-      <div className="text-muted-foreground text-xs font-medium">{label}</div>
+      <div className="text-muted-foreground flex items-center justify-between gap-1 text-xs font-medium">
+        <span>{label}</span>
+        <InfoTip text={info} />
+      </div>
       {children}
     </>
   );

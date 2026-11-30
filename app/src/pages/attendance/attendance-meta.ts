@@ -183,7 +183,23 @@ export interface KpiItem {
   value: number;
   caption: string;
   tone: Tone;
+  /** What the number means (shown on the "i"). */
+  info: string;
 }
+
+/** Definitions shown on each status box's "i". */
+export const KPI_INFO: Record<KpiKey, string> = {
+  checked_in: "Punched in at the hub's attendance device and not punched out yet: on site now.",
+  "checked_out": "Punched in and out today: their shift is done.",
+  "yet_to_check_in": "Rostered for today but no punch yet (their shift may not have started).",
+  "present": "Punched in and out that day.",
+  "missed_check_out": "Punched in but no punch out was recorded that day. Counted as present.",
+  "missed_check_in": "Punched out but no punch in was recorded that day.",
+  "absent": "Rostered, the shift is over, and there was no punch at all. Split into own and contract staff.",
+  "leave": "On approved leave. Not counted as rostered.",
+  "weekly_off": "Their weekly day off. Not counted as rostered.",
+  "exceptions": "Records to check: a missed check-in, a missed check-out, or punches held on an offline attendance device (pending sync).",
+};
 
 /**
  * The "Attendance status" grid: today's live statuses, past days' final
@@ -193,20 +209,20 @@ export interface KpiItem {
 export function kpiStatusItems(k: AttendanceKpis, { today, past }: { today: boolean; past: boolean }): KpiItem[] {
   const items: KpiItem[] = [];
   if (today) {
-    items.push({ key: "checked_in", label: "Checked in", value: k.byStatus.checked_in, caption: "", tone: "info" });
-    items.push({ key: "checked_out", label: "Checked out", value: k.byStatus.checked_out, caption: "", tone: "success" });
-    items.push({ key: "yet_to_check_in", label: "Pending", value: k.byStatus.yet_to_check_in, caption: "", tone: "neutral" });
+    items.push({ info: "", key: "checked_in", label: "Checked in", value: k.byStatus.checked_in, caption: "", tone: "info" });
+    items.push({ info: "", key: "checked_out", label: "Checked out", value: k.byStatus.checked_out, caption: "", tone: "success" });
+    items.push({ info: "", key: "yet_to_check_in", label: "Pending", value: k.byStatus.yet_to_check_in, caption: "", tone: "neutral" });
   }
   if (past) {
-    items.push({ key: "present", label: "Present", value: k.byStatus.present, caption: "", tone: "success" });
-    items.push({ key: "missed_check_out", label: "Missed check-out", value: k.byStatus.missed_check_out, caption: "", tone: "warning" });
-    items.push({ key: "missed_check_in", label: "Missed check-in", value: k.byStatus.missed_check_in, caption: "", tone: "warning" });
+    items.push({ info: "", key: "present", label: "Present", value: k.byStatus.present, caption: "", tone: "success" });
+    items.push({ info: "", key: "missed_check_out", label: "Missed check-out", value: k.byStatus.missed_check_out, caption: "", tone: "warning" });
+    items.push({ info: "", key: "missed_check_in", label: "Missed check-in", value: k.byStatus.missed_check_in, caption: "", tone: "warning" });
   }
-  items.push({ key: "absent", label: "Absent", value: k.byStatus.absent, caption: `${k.absentSplit.own} own · ${k.absentSplit.contract} contract`, tone: "danger" });
-  items.push({ key: "leave", label: "On leave", value: k.byStatus.leave, caption: "", tone: "neutral" });
-  items.push({ key: "weekly_off", label: "Weekly off", value: k.byStatus.weekly_off, caption: "", tone: "neutral" });
+  items.push({ info: "", key: "absent", label: "Absent", value: k.byStatus.absent, caption: `${k.absentSplit.own} own · ${k.absentSplit.contract} contract`, tone: "danger" });
+  items.push({ info: "", key: "leave", label: "On leave", value: k.byStatus.leave, caption: "", tone: "neutral" });
+  items.push({ info: "", key: "weekly_off", label: "Weekly off", value: k.byStatus.weekly_off, caption: "", tone: "neutral" });
   const exceptionCaption =
     k.exceptions === 0 ? "None" : [k.pendingSync && `${k.pendingSync} pending sync`, k.missedIn && `${k.missedIn} missed in`, k.missedOut && `${k.missedOut} missed out`].filter(Boolean).join(" · ");
-  items.push({ key: "exceptions", label: "Exceptions", value: k.exceptions, caption: exceptionCaption, tone: k.exceptions ? "warning" : "neutral" });
-  return items;
+  items.push({ info: "", key: "exceptions", label: "Exceptions", value: k.exceptions, caption: exceptionCaption, tone: k.exceptions ? "warning" : "neutral" });
+  return items.map((it) => ({ ...it, info: KPI_INFO[it.key] }));
 }
