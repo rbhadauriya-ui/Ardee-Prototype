@@ -5,6 +5,7 @@ import { ConfigurationPage } from "./configuration/configuration-page";
 import { DriversPage } from "./drivers/drivers-page";
 import { FuelPage } from "./fuel/fuel-page";
 import { HubsPage } from "./hubs/hubs-page";
+import { InventoryPage } from "./inventory/inventory-page";
 import { LiveMapPage } from "./live-map/live-map-page";
 import { OverviewPage } from "./overview/overview-page";
 import { ReportsPage } from "./reports/reports-page";
@@ -29,6 +30,7 @@ export const PAGES: Record<PageId, ComponentType> = {
   signals: SignalsPage,
   "fuel-energy": FuelPage,
   weighbridge: WeighbridgePage,
+  inventory: InventoryPage,
   reports: ReportsPage,
   configuration: ConfigurationPage,
 };

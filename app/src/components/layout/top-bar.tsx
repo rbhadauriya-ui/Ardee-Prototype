@@ -2,7 +2,7 @@ import { useState } from "react";
 import { NavLink, useNavigate } from "react-router";
 import { subMonths } from "date-fns";
 import type { DateRange as DayPickerRange } from "react-day-picker";
-import { Building2, CalendarDays, Lock, MapPin, Network, UserRound } from "lucide-react";
+import { Building2, CalendarDays, Lock, MapPin, Network, UserRound, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -13,6 +13,7 @@ import { SITES, type SiteFilter } from "@/config/sites";
 import { QUICK_PRESETS, historyStart } from "@/lib/date-range";
 import { cn } from "@/lib/utils";
 import { useFilters } from "@/store/filters";
+import { canOpenWorkshop } from "@/pages/workshop/access";
 import { useUi } from "@/store/ui";
 
 /** Requirements doc 4.1: tenant, site filter, date selector and role selector. */
@@ -26,10 +27,28 @@ export function TopBar() {
       <div className="ml-auto flex items-center gap-2">
         <SiteSelect />
         <DateRangeButton />
+        <WorkshopLink />
         <PeopleLink />
         <RoleSelect />
       </div>
     </header>
+  );
+}
+
+/** Workshop Stores: vehicle spares at the hubs, for the roles that may see it. */
+function WorkshopLink() {
+  const role = useUi((s) => s.role);
+  if (!canOpenWorkshop(role)) return null;
+  return (
+    <NavLink
+      to="/workshop"
+      className={({ isActive }) =>
+        cn("hover:bg-accent inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-sm", isActive && "border-ring bg-accent font-medium")
+      }
+      title="Vehicle spares at the hubs and the parts catalogue"
+    >
+      <Wrench className="size-3.5" aria-hidden /> Workshop
+    </NavLink>
   );
 }
 

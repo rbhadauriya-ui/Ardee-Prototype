@@ -5,6 +5,8 @@ import { Link } from "react-router";
 import { Pill } from "@/components/common/badges";
 import { useCanDelete } from "@/components/common/confirm-delete";
 import { DeleteTripDialog } from "./delete-trip-dialog";
+import { LOAD_LABEL, LOAD_TONE } from "./trip-load";
+import { useTripLoads } from "./use-trip-loads";
 import { PlateText } from "@/components/common/plate";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { getSite } from "@/config/sites";
@@ -32,6 +34,7 @@ export function TripSheet({ tripId, onClose }: { tripId: string | null; onClose:
 
 function Body({ tripId, onClose }: { tripId: string; onClose: () => void }) {
   const [deleting, setDeleting] = useState(false);
+  const load = useTripLoads().get(tripId);
   const canDelete = useCanDelete();
   const { now } = useFilters();
   const nowMs = now.getTime();
@@ -123,6 +126,30 @@ function Body({ tripId, onClose }: { tripId: string; onClose: () => void }) {
             sub={`Limit ${th.overspeedKmh} km/h (Configuration)`}
           />
           <Fact label="Site" value={getSite(trip.siteId).name} sub={getSite(trip.siteId).location} />
+          {trip.status !== "cancelled" && load && (
+            <Fact
+              label="Load"
+              value={
+                <span className="flex flex-wrap items-center gap-2">
+                  <Pill tone={LOAD_TONE[load.state]}>{LOAD_LABEL[load.state]}</Pill>
+                  {load.state === "loaded" && load.netKg !== undefined && <span className="tabular-nums">{load.netKg.toLocaleString("en-IN")} kg</span>}
+                </span>
+              }
+              sub={
+                <>
+                  {load.basis}
+                  {load.ticketId && (
+                    <>
+                      {" "}
+                      <Link className="underline underline-offset-2" to={`/weighbridge?ticket=${encodeURIComponent(load.ticketId)}`}>
+                        Open ticket
+                      </Link>
+                    </>
+                  )}
+                </>
+              }
+            />
+          )}
         </div>
 
         <section>

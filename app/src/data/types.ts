@@ -254,7 +254,7 @@ export interface Signal {
   time: number;
   siteId: SiteId;
   severity: Severity;
-  subject: { kind: "vehicle" | "person" | "device" | "weighment"; id: string; label: string };
+  subject: { kind: "vehicle" | "person" | "device" | "weighment" | "stock"; id: string; label: string };
   detail: string;
   /** Where "View" goes, e.g. "/fuel-energy?vehicle=TS09UC5336". */
   link?: string;

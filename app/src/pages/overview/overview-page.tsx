@@ -15,7 +15,7 @@ import { fmtKm, fmtL, fmtNum, fmtWhen, pct } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useFilters } from "@/store/filters";
 import { inRange, inSite, useAttendance, useFuelEvents, usePeople, useSignals, useTrips, useVehicles, useWeighbridge, type SignalRow } from "@/store/selectors";
-import { CATEGORY_META, ONGOING_TYPES } from "../signals/signal-meta";
+import { CATEGORY_META, ONGOING_TYPES, canSeeSignal } from "../signals/signal-meta";
 
 interface HubRow {
   site: Site;
@@ -103,7 +103,7 @@ export function OverviewPage() {
   const wbCompleted = weighments.filter((w) => w.status === "completed").length;
   const wbSites = sites.filter((s) => s.weighbridge);
 
-  const visibleSignals = useMemo(() => signals.filter((s) => role.signalCategories.includes(s.category) && inSite(s.siteId, site)), [signals, role, site]);
+  const visibleSignals = useMemo(() => signals.filter((s) => canSeeSignal(role, s) && inSite(s.siteId, site)), [signals, role, site]);
   const needsAction = useMemo(
     () =>
       visibleSignals

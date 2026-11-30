@@ -31,8 +31,9 @@ import { DeletePersonDialog } from "../attendance/delete-person-dialog";
 import { PersonFormDialog } from "../attendance/person-form-dialog";
 import { DeleteVehicleDialog } from "../vehicles/delete-vehicle-dialog";
 import { VehicleFormDialog } from "../vehicles/vehicle-form-dialog";
+import { StockSettingsTab } from "./stock-settings";
 
-type Tab = "sites" | "vehicles" | "people" | "devices" | "vendors" | "thresholds" | "settings" | "demo";
+type Tab = "sites" | "vehicles" | "people" | "devices" | "vendors" | "stock" | "thresholds" | "settings" | "demo";
 
 const DEVICE_LABEL: Record<Device["type"], string> = {
   dashcam: "GPS dash camera",
@@ -60,6 +61,7 @@ export function ConfigurationPage() {
             <TabsTrigger value="people">People</TabsTrigger>
             <TabsTrigger value="devices">Devices</TabsTrigger>
             <TabsTrigger value="vendors">Vendors & contractors</TabsTrigger>
+            <TabsTrigger value="stock">Stock &amp; stores</TabsTrigger>
             <TabsTrigger value="thresholds">Thresholds</TabsTrigger>
             <TabsTrigger value="settings">User settings</TabsTrigger>
             <TabsTrigger value="demo">Demo data</TabsTrigger>
@@ -78,6 +80,9 @@ export function ConfigurationPage() {
           </TabsContent>
           <TabsContent value="vendors" className="mt-4">
             <VendorsTab />
+          </TabsContent>
+          <TabsContent value="stock" className="mt-4">
+            <StockSettingsTab />
           </TabsContent>
           <TabsContent value="thresholds" className="mt-4">
             <ThresholdsTab />

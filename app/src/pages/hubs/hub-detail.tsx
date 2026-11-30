@@ -20,6 +20,7 @@ import { deviceLastSync } from "../attendance/attendance-meta";
 import { AttendanceTree } from "../attendance/attendance-tree";
 import { DeletePersonDialog } from "../attendance/delete-person-dialog";
 import { DeleteVehicleDialog } from "../vehicles/delete-vehicle-dialog";
+import { canSeeSignal } from "../signals/signal-meta";
 import { LIVE_STATUS_LABEL, useHubSummary } from "./hub-summary";
 
 const FITMENT_LABEL: Record<Vehicle["fitment"], string> = { fitted: "GPS fitted", not_fitted: "Not fitted", not_applicable: "Vendor (no GPS)" };
@@ -83,7 +84,7 @@ function Detail({ siteId, back }: { siteId: SiteId; back: ReactNode }) {
   const tripsToday = useMemo(() => trips.filter((t) => t.siteId === siteId && t.start >= todayStart && t.start <= nowMs), [trips, siteId, todayStart, nowMs]);
   const kmToday = tripsToday.reduce((n, t) => n + kmSoFar(t, nowMs), 0);
   const siteSignals = useMemo(
-    () => signals.filter((s) => s.siteId === siteId && role.signalCategories.includes(s.category) && inRange(s.time, range)).sort((a, b) => b.time - a.time),
+    () => signals.filter((s) => s.siteId === siteId && canSeeSignal(role, s) && inRange(s.time, range)).sort((a, b) => b.time - a.time),
     [signals, siteId, role, range],
   );
   const weighments = useMemo(

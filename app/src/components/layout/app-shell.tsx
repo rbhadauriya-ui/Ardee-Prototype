@@ -3,6 +3,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { getNavItem, pageForPath } from "@/config/nav";
 import { canAccess, getRole } from "@/config/roles";
+import { canOpenWorkshop } from "@/pages/workshop/access";
 import { useUi } from "@/store/ui";
 import { SampleBanner } from "./sample-banner";
 import { Sidebar } from "./sidebar";
@@ -18,7 +19,9 @@ export function AppShell() {
   const page = pageForPath(pathname);
   // People (top bar) is open to every role; it is not one of the 12 menu items.
   const people = pathname === "/people" || pathname.startsWith("/people/");
-  if (!people && (!page || !canAccess(role, page.id))) {
+  // Workshop Stores (top bar): for the roles in pages/workshop/access.ts.
+  const workshop = (pathname === "/workshop" || pathname.startsWith("/workshop/")) && canOpenWorkshop(role);
+  if (!people && !workshop && (!page || !canAccess(role, page.id))) {
     return <Navigate to={getNavItem(getRole(role).landing).path} replace />;
   }
   return (

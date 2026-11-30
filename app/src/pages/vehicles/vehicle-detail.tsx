@@ -36,6 +36,7 @@ import {
   type SignalRow,
 } from "@/store/selectors";
 import { DeleteVehicleDialog } from "./delete-vehicle-dialog";
+import { PartsIssued } from "./vehicle-parts";
 import { VehicleFormDialog } from "./vehicle-form-dialog";
 import { FITMENT_LABEL, FUEL_LABEL, FUEL_TONE, GPS_LABEL, GPS_TONE, buildRows, ownershipText } from "./vehicle-meta";
 
@@ -369,6 +370,7 @@ export function VehicleDetail() {
             <SimpleTable columns={wbColumns} rows={ownWeighments} rowKey={(w) => w.id} onRowClick={(w) => navigate(`/weighbridge?ticket=${encodeURIComponent(w.id)}`)} empty="No weighments for this vehicle in this date range." pageSize={10} dense />
           </Section>
         </div>
+        <PartsIssued vehicleId={vehicle.id} />
       </div>
       <VehicleFormDialog open={editing} onOpenChange={setEditing} vehicle={vehicle} />
       <DeleteVehicleDialog vehicle={deleting ? vehicle : null} onClose={() => setDeleting(false)} onDeleted={() => navigate("/vehicles")} />

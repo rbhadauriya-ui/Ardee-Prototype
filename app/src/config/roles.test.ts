@@ -4,7 +4,7 @@ import { ROLES, canAccess, effectiveSite, getRole, siteAfterRoleChange } from ".
 import { SITES } from "./sites";
 
 describe("navigation", () => {
-  it("has the doc's 12 items in the doc's order", () => {
+  it("has the doc's 12 items in the doc's order, plus Inventory before Reports", () => {
     expect(NAV_ITEMS.map((n) => n.label)).toEqual([
       "Overview",
       "Live Map",
@@ -16,6 +16,7 @@ describe("navigation", () => {
       "Signals",
       "Fuel & Energy",
       "Weighbridge",
+      "Inventory",
       "Reports",
       "Configuration",
     ]);
@@ -26,6 +27,7 @@ describe("navigation", () => {
     expect(pageForPath("/vehicles/TS09UC5336")?.id).toBe("vehicles");
     expect(pageForPath("/")).toBeUndefined();
     expect(pageForPath("/vehiclesx")).toBeUndefined();
+    expect(pageForPath("/inventory")?.id).toBe("inventory");
   });
 });
 
@@ -52,9 +54,9 @@ describe("roles", () => {
     }
   });
 
-  it("management sees all 12 pages and every signal category", () => {
-    expect(getRole("management").pages).toHaveLength(12);
-    expect(getRole("management").signalCategories).toEqual(["fuel", "gps", "anpr", "attendance"]);
+  it("management sees all 13 pages and every signal category", () => {
+    expect(getRole("management").pages).toHaveLength(13);
+    expect(getRole("management").signalCategories).toEqual(["fuel", "gps", "anpr", "attendance", "inventory"]);
   });
 
   it("security lands on Weighbridge and can't open fleet pages", () => {
@@ -66,6 +68,11 @@ describe("roles", () => {
   it("only management and the plant manager can open Configuration", () => {
     const allowed = ROLES.filter((r) => canAccess(r.id, "configuration")).map((r) => r.id);
     expect(allowed).toEqual(["management", "plant-manager"]);
+  });
+
+  it("Inventory is for management, the plant manager and HR / Operations", () => {
+    const allowed = ROLES.filter((r) => canAccess(r.id, "inventory")).map((r) => r.id);
+    expect(allowed).toEqual(["management", "plant-manager", "hr-ops"]);
   });
 
   it("the plant manager is locked to Unit 2 whatever site is picked", () => {

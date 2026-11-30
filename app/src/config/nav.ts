@@ -7,6 +7,7 @@ import {
   Fuel,
   LayoutDashboard,
   Map as MapIcon,
+  Package,
   Route,
   Scale,
   Settings,
@@ -14,7 +15,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-/** The 12 navigation items, in the requirements doc's order (section 3). */
+/** The requirements doc's 12 navigation items, in its order (section 3), plus Inventory before Reports. */
 export type PageId =
   | "overview"
   | "live-map"
@@ -26,6 +27,7 @@ export type PageId =
   | "signals"
   | "fuel-energy"
   | "weighbridge"
+  | "inventory"
   | "reports"
   | "configuration";
 
@@ -49,6 +51,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: "signals", label: "Signals", path: "/signals", icon: Bell, purpose: "Alerts and events including fuel drains, refuelling and device alerts." },
   { id: "fuel-energy", label: "Fuel & Energy", path: "/fuel-energy", icon: Fuel, purpose: "Fuel levels, refuelling, fuel drops/drains and consumption analysis." },
   { id: "weighbridge", label: "Weighbridge", path: "/weighbridge", icon: Scale, purpose: "ANPR recognition and weighbridge transaction records." },
+  { id: "inventory", label: "Inventory", path: "/inventory", icon: Package, purpose: "Plant and site supplies: PPE, welding consumables, dispatch, housekeeping and office stock." },
   { id: "reports", label: "Reports", path: "/reports", icon: FileText, purpose: "Downloadable/filterable operational reports." },
   { id: "configuration", label: "Configuration", path: "/configuration", icon: Settings, purpose: "Sites, hubs, vehicles, people, devices, thresholds and user settings." },
 ];

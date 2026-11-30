@@ -21,7 +21,10 @@ import {
   useVendors,
   useWeighbridge,
 } from "@/store/selectors";
-import { REPORTS, type ReportCtx } from "./report-defs";
+import { REPORTS, type AnyReport, type ReportCtx } from "./report-defs";
+import { STOCK_REPORTS } from "./stock-report-defs";
+import { useInventory, useOpsInventory } from "@/store/inventory";
+import { canSeeSignal } from "../signals/signal-meta";
 
 /** Requirements 5.10: nine reports, the top-bar date and site filters, a search, and a working CSV export. */
 export function ReportsPage() {
@@ -39,12 +42,16 @@ export function ReportsPage() {
   const wb = useWeighbridge();
   const vendors = useVendors();
   const th = useThresholds();
-  const signals = useMemo(() => allSignals.filter((s) => role.signalCategories.includes(s.category)), [allSignals, role]);
+  const signals = useMemo(() => allSignals.filter((s) => canSeeSignal(role, s)), [allSignals, role]);
 
-  const report = REPORTS.find((r) => r.id === params.get("report")) ?? REPORTS[0];
-  const ctx: ReportCtx = { range, site, now: now.getTime(), vehicles, people, devices, trips, attendance, fuelEvents, fuelDays, signals, wb, vendors, th };
+  const inventory = useInventory();
+  const opsInventory = useOpsInventory();
+  // The nine reports, then the stock reports this role may see.
+  const reports: AnyReport[] = useMemo(() => [...REPORTS, ...(STOCK_REPORTS as AnyReport[])].filter((r) => !r.visible || r.visible(role.id)), [role]);
+  const report = reports.find((r) => r.id === params.get("report")) ?? reports[0];
+  const ctx: ReportCtx = { range, site, now: now.getTime(), vehicles, people, devices, trips, attendance, fuelEvents, fuelDays, signals, wb, vendors, th, inventory, opsInventory };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const rows = useMemo(() => report.rows(ctx), [report, range, site, vehicles, people, devices, trips, attendance, fuelEvents, fuelDays, signals, wb, th]);
+  const rows = useMemo(() => report.rows(ctx), [report, range, site, vehicles, people, devices, trips, attendance, fuelEvents, fuelDays, signals, wb, th, inventory, opsInventory]);
   const needle = q.trim().toLowerCase();
   const shown = needle ? rows.filter((r) => report.columns.some((c) => String(c.value(r) ?? "").toLowerCase().includes(needle))) : rows;
   const summary = report.summary?.(shown, ctx);
@@ -74,7 +81,7 @@ export function ReportsPage() {
       <PageHeader page="reports" />
       <div className="grid gap-6 p-6 lg:grid-cols-[260px_minmax(0,1fr)]">
         <nav aria-label="Reports" className="space-y-1">
-          {REPORTS.map((r) => (
+          {reports.map((r) => (
             <button
               key={r.id}
               type="button"
@@ -105,7 +112,7 @@ export function ReportsPage() {
             <div className="ml-auto flex items-center gap-2">
               <SearchInput value={q} onChange={setQ} placeholder="Filter rows" />
               <Button onClick={exportCsv} disabled={shown.length === 0}>
-                <Download className="size-4" aria-hidden /> Export CSV ({shown.length.toLocaleString("en-IN")} rows)
+                <Download className="size-4" aria-hidden /> Export CSV ({shown.length.toLocaleString("en-IN")} {shown.length === 1 ? "row" : "rows"})
               </Button>
             </div>
           </div>
