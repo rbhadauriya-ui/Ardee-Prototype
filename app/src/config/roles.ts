@@ -8,7 +8,7 @@ import type { SiteFilter, SiteId } from "./sites";
  */
 export type RoleId = "management" | "plant-manager" | "fleet-manager" | "security" | "hr-ops";
 
-export type SignalCategory = "fuel" | "gps" | "anpr" | "attendance";
+export type SignalCategory = "fuel" | "gps" | "anpr" | "attendance" | "inventory";
 
 export interface Role {
   id: RoleId;
@@ -22,7 +22,7 @@ export interface Role {
 }
 
 const ALL_PAGES = NAV_ITEMS.map((n) => n.id);
-const ALL_SIGNALS: readonly SignalCategory[] = ["fuel", "gps", "anpr", "attendance"];
+const ALL_SIGNALS: readonly SignalCategory[] = ["fuel", "gps", "anpr", "attendance", "inventory"];
 
 export const ROLES: readonly Role[] = [
   {
@@ -45,7 +45,7 @@ export const ROLES: readonly Role[] = [
     label: "Fleet Manager",
     landing: "live-map",
     pages: ["overview", "live-map", "vehicles", "drivers", "trips", "fuel-energy", "signals", "reports"],
-    signalCategories: ["fuel", "gps"],
+    signalCategories: ["fuel", "gps", "inventory"],
   },
   {
     id: "security",
@@ -58,7 +58,7 @@ export const ROLES: readonly Role[] = [
     id: "hr-ops",
     label: "HR / Operations",
     landing: "attendance",
-    pages: ["overview", "hubs", "attendance", "drivers", "reports"],
+    pages: ["overview", "hubs", "attendance", "drivers", "inventory", "reports"],
     signalCategories: ["attendance"],
   },
 ];

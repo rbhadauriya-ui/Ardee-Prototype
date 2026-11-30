@@ -20,6 +20,9 @@ import type {
 import { deriveWeighbridge } from "@/data/weighbridge";
 import { useMinute } from "./clock";
 import { useDemo } from "./demo";
+import { useInventory, useOpsInventory } from "./inventory";
+import { deriveInventorySignals, deriveOpsInventorySignals } from "@/data/inventory";
+import { formatPlate } from "@/data/plates";
 import { devicesWithout, mergeAttendance as applyAttendance, mergePeople as applyPeople, mergeVehicles as applyVehicles, tripsWithout, withoutIds } from "./overlay";
 
 /*
@@ -220,10 +223,32 @@ export function useSignals(): SignalRow[] {
       deleted: x.deletedSignals,
     })),
   );
+  const inv = useInventory();
+  const ops = useOpsInventory();
   // deriveSignals takes one object, so memoise on its parts.
-  const signals = signalsInput(s.generatedAt, s.todayStart, vehicles, people, devices, trips, attendance, fuelEvents, fuelDaysList, wb, s.th);
+  const base = signalsInput(s.generatedAt, s.todayStart, vehicles, people, devices, trips, attendance, fuelEvents, fuelDaysList, wb, s.th);
+  const signals = withInventory(base, inv.bunks, inv.openingFuel, inv.fuelMoves, inv.parts, inv.openingParts, inv.partMoves, ops.parts, ops.openingParts, ops.partMoves, s.generatedAt);
   return keptSignals(withStatus(signals, s.actions), s.deleted);
 }
+
+const withInventory = memoLast(
+  (
+    base: Signal[],
+    bunks: Parameters<typeof deriveInventorySignals>[0],
+    openingFuel: Parameters<typeof deriveInventorySignals>[1],
+    fuelMoves: Parameters<typeof deriveInventorySignals>[2],
+    parts: Parameters<typeof deriveInventorySignals>[3],
+    openingParts: Parameters<typeof deriveInventorySignals>[4],
+    partMoves: Parameters<typeof deriveInventorySignals>[5],
+    opsItems: Parameters<typeof deriveOpsInventorySignals>[0],
+    openingOps: Parameters<typeof deriveOpsInventorySignals>[1],
+    opsMoves: Parameters<typeof deriveOpsInventorySignals>[2],
+    now: number,
+  ): Signal[] => {
+    const t = Math.max(now, Date.now());
+    return [...base, ...deriveInventorySignals(bunks, openingFuel, fuelMoves, parts, openingParts, partMoves, formatPlate, t), ...deriveOpsInventorySignals(opsItems, openingOps, opsMoves, t)];
+  },
+);
 
 const signalsInput = memoLast(
   (

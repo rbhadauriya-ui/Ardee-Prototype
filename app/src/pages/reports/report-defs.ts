@@ -330,7 +330,7 @@ const fuelConsumption: ReportDef<ConsRow> = {
 
 // ------------------------------------------------------------------ 7
 const SEV = { critical: "Critical", high: "High", medium: "Medium", low: "Low" } as const;
-const CAT = { fuel: "Fuel", gps: "GPS / Vehicle", anpr: "ANPR / Weighbridge", attendance: "Attendance" } as const;
+const CAT = { fuel: "Fuel", gps: "GPS / Vehicle", anpr: "ANPR / Weighbridge", attendance: "Attendance", inventory: "Inventory" } as const;
 const STATUS = { open: "Open", acknowledged: "Acknowledged", resolved: "Resolved" } as const;
 
 const signals: ReportDef<SignalRow> = {

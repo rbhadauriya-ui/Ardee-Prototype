@@ -92,7 +92,7 @@ function Body({ signal }: { signal: SignalRow }) {
           <dd>
             {getSite(signal.siteId).name} · {getSite(signal.siteId).location}
           </dd>
-          <dt className="text-muted-foreground">{signal.subject.kind === "person" ? "Person" : signal.subject.kind === "device" ? "Device" : signal.subject.kind === "weighment" ? "Weighment" : "Vehicle"}</dt>
+          <dt className="text-muted-foreground">{signal.subject.kind === "person" ? "Person" : signal.subject.kind === "device" ? "Device" : signal.subject.kind === "weighment" ? "Weighment" : signal.subject.kind === "stock" ? "Stock" : "Vehicle"}</dt>
           <dd>{signal.subject.label}</dd>
         </dl>
 

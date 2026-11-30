@@ -19,10 +19,11 @@ import { fmtDateTime, fmtL, fmtNum, fmtWhen } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useFilters } from "@/store/filters";
 import { inRange, inSite, useDevices, useFuelData, useFuelDays, useFuelEvents, useSignals, useThresholds, useVehicles } from "@/store/selectors";
+import { BunkStockTab } from "./bunk-stock/bunk-stock-tab";
 import { EVENT_META } from "./fuel-level-chart";
 import { FuelHistorySheet } from "./fuel-history-sheet";
 
-type Tab = "vehicles" | "events" | "consumption";
+type Tab = "vehicles" | "events" | "consumption" | "bunks";
 
 interface VehicleRow {
   v: Vehicle;
@@ -258,9 +259,12 @@ export function FuelPage() {
       <PageHeader
         page="fuel-energy"
         actions={
-          <Button variant="outline" size="sm" onClick={exportCsv}>
-            <Download className="size-4" aria-hidden /> Export CSV
-          </Button>
+          // Bunk stock has its own ledger CSV.
+          tab === "bunks" ? undefined : (
+            <Button variant="outline" size="sm" onClick={exportCsv}>
+              <Download className="size-4" aria-hidden /> Export CSV
+            </Button>
+          )
         }
       />
       <div className="space-y-4 p-6">
@@ -286,6 +290,7 @@ export function FuelPage() {
               <TabsTrigger value="vehicles">Vehicles</TabsTrigger>
               <TabsTrigger value="events">Events ({scopedEvents.length})</TabsTrigger>
               <TabsTrigger value="consumption">Consumption</TabsTrigger>
+              <TabsTrigger value="bunks">Bunk stock</TabsTrigger>
             </TabsList>
             <FilterBar>
               {tab === "events" && (
@@ -301,7 +306,7 @@ export function FuelPage() {
                   ]}
                 />
               )}
-              {tab !== "vehicles" && <FilterSelect label="Vehicle" value={vehicleFilter} onChange={setVehicleFilter} options={vehicleOptions} />}
+              {tab !== "vehicles" && tab !== "bunks" && <FilterSelect label="Vehicle" value={vehicleFilter} onChange={setVehicleFilter} options={vehicleOptions} />}
             </FilterBar>
           </div>
           <TabsContent value="vehicles" className="mt-3 space-y-3">
@@ -318,6 +323,9 @@ export function FuelPage() {
           <TabsContent value="consumption" className="mt-3 space-y-2">
             <SimpleTable columns={consumptionColumns} rows={consumption} rowKey={(r) => r.v.id} onRowClick={(r) => setOpenVehicle(r.v.id)} />
             <p className="text-muted-foreground text-xs">Distance comes from the trip records, litres from the fuel sensor. Heavy-use days are well above the vehicle's usual consumption.</p>
+          </TabsContent>
+          <TabsContent value="bunks" className="mt-3">
+            <BunkStockTab />
           </TabsContent>
         </Tabs>
       </div>
