@@ -7,17 +7,18 @@ import { useCanDelete } from "@/components/common/confirm-delete";
 import { FilterBar, FilterSelect, SearchInput } from "@/components/common/filters";
 import { PlateText } from "@/components/common/plate";
 import { SimpleTable, type Column } from "@/components/common/simple-table";
-import { StatCard } from "@/components/common/stat-card";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { SITES, getSite, type SiteId } from "@/config/sites";
 import { formatPlate } from "@/data/plates";
 import type { AttendanceRecord, Person, PersonCategory } from "@/data/types";
 import { csvName, downloadCsv, toCsv, type CsvColumn } from "@/lib/csv";
-import { fmtNum, fmtTime } from "@/lib/format";
+import { fmtTime } from "@/lib/format";
 import { useFilters } from "@/store/filters";
 import { inSite, useAttendance, useGeneratedAt, usePeople, useVehicles } from "@/store/selectors";
-import { ATT_LABEL, ATT_TONE, todayBucket, type TodayBucket } from "./attendance-meta";
+import { ATT_LABEL, ATT_TONE } from "./attendance-meta";
+import { AttendanceKpiPanel } from "../attendance/attendance-kpi-panel";
+import { attendanceKpis, kpiStatusItems, recordExceptions, type KpiKey } from "../attendance/attendance-meta";
 import { DeletePersonDialog } from "../attendance/delete-person-dialog";
 import { PersonFormDialog } from "../attendance/person-form-dialog";
 import { DriverSheet } from "./driver-sheet";
@@ -25,7 +26,6 @@ import { DriverSheet } from "./driver-sheet";
 interface DriverRow {
   p: Person;
   today?: AttendanceRecord;
-  bucket: TodayBucket;
   vehicleKnown: boolean;
 }
 
@@ -45,7 +45,7 @@ export function DriversPage() {
   const [search, setSearch] = useState("");
   const [hub, setHub] = useState<"all" | SiteId>("all");
   const [category, setCategory] = useState<"all" | PersonCategory>("all");
-  const [bucket, setBucket] = useState<"all" | TodayBucket>("all");
+  const [status, setStatus] = useState<"all" | KpiKey>("all");
 
   const openDriver = params.get("driver");
   const setOpenDriver = (id: string | null) =>
@@ -70,19 +70,22 @@ export function DriversPage() {
         .filter((p) => p.isDriver && inSite(p.hubId, site))
         .map((p) => {
           const today = todayByPerson.get(p.id);
-          return { p, today, bucket: todayBucket(today?.status), vehicleKnown: Boolean(p.vehicleId && vehicleIds.has(p.vehicleId)) };
+          return { p, today, vehicleKnown: Boolean(p.vehicleId && vehicleIds.has(p.vehicleId)) };
         }),
     [people, site, todayByPerson, vehicleIds],
   );
 
-  const tally = (b: TodayBucket) => inScope.filter((r) => r.bucket === b).length;
+  // The KPI panel: today's records of the drivers in scope (same counting as the Attendance page).
+  const kpis = useMemo(() => attendanceKpis(inScope.flatMap((r) => (r.today ? [r.today] : [])), inScope.map((r) => r.p)), [inScope]);
+  const matchesStatus = (r: DriverRow) =>
+    status === "all" || (status === "exceptions" ? Boolean(r.today && recordExceptions(r.today).length) : r.today?.status === status);
   const q = search.trim().toLowerCase();
   const qPlate = q.replaceAll(" ", "");
   const shown = inScope.filter(
     (r) =>
       (hub === "all" || r.p.hubId === hub) &&
       (category === "all" || r.p.category === category) &&
-      (bucket === "all" || r.bucket === bucket) &&
+      matchesStatus(r) &&
       (!q ||
         r.p.name.toLowerCase().includes(q) ||
         r.p.id.toLowerCase().includes(q) ||
@@ -183,7 +186,7 @@ export function DriversPage() {
     downloadCsv(csvName("drivers"), toCsv(cols, shown, [`Drivers · ${siteText} · attendance for today`]));
   };
 
-  const pickBucket = (b: TodayBucket) => setBucket((cur) => (cur === b ? "all" : b));
+  const pickStatus = (k: KpiKey) => setStatus((cur) => (cur === k ? "all" : k));
 
   return (
     <>
@@ -209,19 +212,17 @@ export function DriversPage() {
       />
       <DeletePersonDialog person={deleting} onClose={() => setDeleting(null)} />
       <div className="space-y-4 p-6">
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-          <StatCard
-            label="Registered drivers"
-            value={fmtNum(inScope.length)}
-            sub={`${inScope.filter((r) => r.p.category === "employee").length} employees · ${inScope.filter((r) => r.p.category === "third_party").length} vendor`}
-            active={bucket === "all"}
-            onClick={() => setBucket("all")}
-          />
-          <StatCard label="Checked in" value={fmtNum(tally("checked_in"))} tone="success" active={bucket === "checked_in"} onClick={() => pickBucket("checked_in")} />
-          <StatCard label="Checked out" value={fmtNum(tally("checked_out"))} tone="info" active={bucket === "checked_out"} onClick={() => pickBucket("checked_out")} />
-          <StatCard label="Yet to check in" value={fmtNum(tally("yet_to_check_in"))} tone="warning" active={bucket === "yet_to_check_in"} onClick={() => pickBucket("yet_to_check_in")} />
-          <StatCard label="Absent / leave / off" value={fmtNum(tally("other"))} sub="not expected today" active={bucket === "other"} onClick={() => pickBucket("other")} />
-        </div>
+        <AttendanceKpiPanel
+          title="Driver attendance"
+          subtitle="Today's overview"
+          k={kpis}
+          items={kpiStatusItems(kpis, { today: true, past: false })}
+          ownLabel="Own (Ardee)"
+          contractLabel="Contractual (vendor)"
+          active={status}
+          onPick={pickStatus}
+          onAll={() => setStatus("all")}
+        />
 
         <div className="text-muted-foreground flex items-start gap-2 rounded-md border border-dashed px-3 py-2 text-xs">
           <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
@@ -244,14 +245,17 @@ export function DriversPage() {
           />
           <FilterSelect
             label="Today"
-            value={bucket}
-            onChange={setBucket}
+            value={status}
+            onChange={setStatus}
             options={[
               { value: "all", label: "All" },
               { value: "checked_in", label: "Checked in" },
               { value: "checked_out", label: "Checked out" },
-              { value: "yet_to_check_in", label: "Yet to check in" },
-              { value: "other", label: "Absent / leave / off" },
+              { value: "yet_to_check_in", label: "Pending" },
+              { value: "absent", label: "Absent" },
+              { value: "leave", label: "On leave" },
+              { value: "weekly_off", label: "Weekly off" },
+              { value: "exceptions", label: "Exceptions" },
             ]}
           />
           <span className="text-muted-foreground ml-auto text-xs">
