@@ -25,10 +25,3 @@ export const ATT_TONE: Record<AttendanceStatus, Tone> = {
   weekly_off: "neutral",
 };
 
-/** Today's buckets on the Drivers page. "Other" = absent, leave or weekly off, so the tiles add up to the total. */
-export type TodayBucket = "checked_in" | "checked_out" | "yet_to_check_in" | "other";
-
-export function todayBucket(status: AttendanceStatus | undefined): TodayBucket {
-  if (status === "checked_in" || status === "checked_out" || status === "yet_to_check_in") return status;
-  return "other";
-}
