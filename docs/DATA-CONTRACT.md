@@ -68,13 +68,15 @@ The cards sit in three rows, each with a heading that says which time it covers 
 | Stopped | `status` is `"stopped"` or `"idle"`; sub line splits them (idle = engine on) |
 | Vehicles Offline | Fitted vehicles with `status === "offline"`; sub line: the longest, from `offlineForMin` + time since `generatedAt` |
 
-**Row 2: Attendance · Today** (value = present / scheduled)
+**Row 2: Fleet Attendance · Today** (drivers only; value = present / scheduled)
 
 | Card | Computed from |
 |---|---|
-| Attendance | Today's `useAttendance()` records. Present = `checked_in` + `checked_out`; scheduled = `isRostered` (not leave, not weekly off). Present + yet to check in + absent = scheduled. |
-| Employee Drivers | The same, for people with `isDriver` and `category === "employee"` |
-| Contractual Drivers | The same, for people with `isDriver` and `category === "third_party"` |
+| Fixed Drivers | Today's `useAttendance()` records of people with `isDriver` and `category === "employee"`. Present = `checked_in` + `checked_out`; scheduled = `isRostered` (not leave, not weekly off). Present + yet to check in + absent = scheduled. |
+| Contractual Drivers | The same, for drivers with `category === "third_party"` |
+| Total Attendance | Fixed Drivers + Contractual Drivers, field by field |
+
+Everyone's attendance (employees and third-party staff too) stays on the Attendance page and in the "Sites / hubs" table.
 
 **Row 3: Trips, fuel & weighbridge · the date range**
 
@@ -85,6 +87,16 @@ The cards sit in three rows, each with a heading that says which time it covers 
 | Fuel Consumed | `useFuelDays()` for fuel-sensor vehicles, whole days from `startOfDay(range.from)`: the Fuel & Energy page's "Consumed" card. Sub line: km / L from the same days. |
 | Fuel Alerts | `useSignals()` with `type` in `fuel.refuel`, `fuel.drop`, `fuel.low`, `status === "open"`, time in range: the requirements' "open fuel drain/drop, refuelling and low-fuel alerts" (12 today). Litres come from the matching fuel events. Sensor health (`fuel.sensor_offline`) and `fuel.abnormal` aren't counted; sensors offline are shown in the sub line. |
 | Weighbridge Transactions | `useWeighbridge().weighments` with `first.time` in range; sub line: completed / open and net tonnes of the completed ones |
+
+**Row 4: charts** (`src/pages/overview/overview-charts.tsx`)
+
+The trends cover the date range when it spans 7 days or more; otherwise (Today, Yesterday) the last 14 days up to today.
+
+| Chart | Computed from |
+|---|---|
+| Vehicle status · right now | Donut of the fleet: moving / stopped / idle / offline (GPS-fitted) and No GPS (not fitted + vendor). Adds up to Total Fleet. |
+| Fleet attendance trend | Per day, % present of scheduled for fixed and for contractual drivers. Present on a past day = `present`, `missed_check_in` or `missed_check_out` (the Attendance page's `PAST_STATUSES`). Today's point equals the row 2 cards. |
+| Fuel trend | Per day, `consumedL` of `useFuelDays()` for fuel-sensor vehicles; today's bar is lighter (so far). Today's bar equals Fuel Consumed when the range is today. |
 
 Hubs (7) are no longer a card; they are the rows of the "Sites / hubs" table on the same page.
 

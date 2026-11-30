@@ -1,10 +1,10 @@
 import { useMemo, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
-import { startOfDay } from "date-fns";
+import { addDays, startOfDay, subDays } from "date-fns";
 import { ArrowRight, CalendarCheck, Droplet, Fuel, Gauge, Handshake, Navigation, Pause, Route, Scale, Truck, UserCheck, Wifi, WifiOff } from "lucide-react";
 import { Pill, SEVERITY_LABEL, SEVERITY_TONE, SeverityBadge } from "@/components/common/badges";
 import { SimpleTable, type Column } from "@/components/common/simple-table";
-import { StatCard, type Tone } from "@/components/common/stat-card";
+import { StatCard } from "@/components/common/stat-card";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import type { PageId } from "@/config/nav";
@@ -31,7 +31,9 @@ import {
   useWeighbridge,
   type SignalRow,
 } from "@/store/selectors";
+import { PAST_STATUSES } from "../attendance/attendance-meta";
 import { CATEGORY_META, ONGOING_TYPES, canSeeSignal } from "../signals/signal-meta";
+import { AttendanceTrend, FuelTrend, VehicleStatusPie, type AttendanceDay, type FuelTrendDay, type StatusPart } from "./overview-charts";
 
 interface HubRow {
   site: Site;
@@ -52,6 +54,8 @@ const ASSIGN_TYPES = new Set(["wb.unmatched", "anpr.unregistered"]);
 const FUEL_ALERT_TYPES = new Set(["fuel.refuel", "fuel.drop", "fuel.low"]);
 /** A fuel event's signal id is `<type>:<event id>` (data/signals.ts). */
 const FUEL_SIGNAL_TYPE: Record<FuelEventType, string> = { refuel: "fuel.refuel", drop: "fuel.drop", low_fuel: "fuel.low" };
+/** Present on a day: checked in / out today, or a past day with at least one punch (as on the Attendance page). */
+const PRESENT_STATUSES: ReadonlySet<AttendanceStatus> = new Set<AttendanceStatus>(["checked_in", "checked_out", ...PAST_STATUSES]);
 const REVIEW_TYPES = new Set(["fuel.drop", "gps.overspeed", "wb.overload", "wb.tare_mismatch", "anpr.check", "anpr.failed"]);
 
 function actionLabel(s: SignalRow): string {
@@ -100,15 +104,6 @@ export function OverviewPage() {
 
   const todayStart = useMemo(() => attendance.reduce((m, a) => Math.max(m, a.dayStart), 0), [attendance]);
   const today = useMemo(() => attendance.filter((a) => a.dayStart === todayStart && inSite(a.hubId, site)), [attendance, todayStart, site]);
-  const countStatus = (s: string) => today.filter((a) => a.status === s).length;
-  const registered = people.filter((p) => inSite(p.hubId, site)).length;
-  const scheduled = today.filter(isRostered).length;
-  const checkedIn = countStatus("checked_in");
-  const checkedOut = countStatus("checked_out");
-  const yetToCheckIn = countStatus("yet_to_check_in");
-  const absent = countStatus("absent");
-  const pendingSync = today.filter((a) => a.pendingSync).length;
-  const allAttendance = attendanceGroup(today, registered);
   const personById = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
   const driverAttendance = (category: PersonCategory) => {
     const isGroup = (p: Person | undefined) => !!p && p.isDriver && p.category === category;
@@ -117,13 +112,12 @@ export function OverviewPage() {
       people.filter((p) => inSite(p.hubId, site) && isGroup(p)).length,
     );
   };
-  const employeeDrivers = driverAttendance("employee");
+  // Fleet attendance: drivers only. Fixed drivers are Ardee employees; contractual drivers come from vendors.
+  const fixedDrivers = driverAttendance("employee");
   const contractDrivers = driverAttendance("third_party");
+  const allDrivers = addGroups(fixedDrivers, contractDrivers);
 
   const fuelInRange = useMemo(() => fuelEvents.filter((e) => inSite(e.siteId, site) && inRange(e.time, range)), [fuelEvents, site, range]);
-  const refuels = fuelInRange.filter((e) => e.type === "refuel");
-  const drops = fuelInRange.filter((e) => e.type === "drop");
-  const lowFuel = fuelInRange.filter((e) => e.type === "low_fuel");
   // Doc 4.2 "Fuel Alerts": open fuel drain/drop, refuelling and low-fuel alerts (not sensor health).
   const openFuel = useMemo(
     () => signals.filter((s) => s.category === "fuel" && s.status === "open" && inSite(s.siteId, site) && inRange(s.time, range)),
@@ -147,6 +141,56 @@ export function OverviewPage() {
   );
   const consumedL = rangeFuelDays.reduce((s, d) => s + d.consumedL, 0);
   const sensorKm = rangeFuelDays.reduce((s, d) => s + d.km, 0);
+
+  // Charts row. Trends cover the date range when it spans a week or more, otherwise the last 14 days up to today.
+  const trend = useMemo(() => {
+    const today0 = startOfDay(now).getTime();
+    const from = startOfDay(range.from).getTime();
+    const to = Math.min(startOfDay(range.to).getTime(), today0);
+    const long = to >= startOfDay(addDays(from, 6)).getTime();
+    const start = long ? from : startOfDay(subDays(now, 13)).getTime();
+    const end = long ? to : today0;
+    const days: number[] = [];
+    for (let d = new Date(start); d.getTime() <= end; d = addDays(d, 1)) days.push(startOfDay(d).getTime());
+    return { days, today0, label: long ? rangeText : "Last 14 days" };
+  }, [now, range, rangeText]);
+
+  const attendanceTrend: AttendanceDay[] = useMemo(() => {
+    const byDay = new Map(trend.days.map((d) => [d, { fixed: [0, 0] as [number, number], contract: [0, 0] as [number, number] }]));
+    for (const a of attendance) {
+      const slot = byDay.get(a.dayStart);
+      if (!slot || !inSite(a.hubId, site) || !isRostered(a)) continue;
+      const p = personById.get(a.personId);
+      if (!p?.isDriver) continue;
+      const c = p.category === "employee" ? slot.fixed : slot.contract;
+      c[1]++;
+      if (PRESENT_STATUSES.has(a.status)) c[0]++;
+    }
+    const rate = ([n, of]: [number, number]) => (of ? Math.round((n / of) * 100) : null);
+    return trend.days.map((d) => {
+      const s = byDay.get(d)!;
+      return { day: d, isToday: d === trend.today0, fixed: rate(s.fixed), contract: rate(s.contract), fixedOf: s.fixed, contractOf: s.contract };
+    });
+  }, [attendance, trend, site, personById]);
+
+  const fuelTrend: FuelTrendDay[] = useMemo(() => {
+    const byDay = new Map(trend.days.map((d) => [d, { consumedL: 0, km: 0 }]));
+    for (const f of fuelDays) {
+      const slot = sensorIds.has(f.vehicleId) ? byDay.get(f.dayStart) : undefined;
+      if (!slot) continue;
+      slot.consumedL += f.consumedL;
+      slot.km += f.km;
+    }
+    return trend.days.map((d) => ({ day: d, isToday: d === trend.today0, ...byDay.get(d)! }));
+  }, [fuelDays, sensorIds, trend]);
+
+  const statusParts: StatusPart[] = [
+    { label: "Moving", value: moving.length, color: "var(--status-success)" },
+    { label: "Stopped", value: stopped.length, color: "var(--status-info)" },
+    { label: "Idle", value: idle.length, color: "var(--status-warning)" },
+    { label: "Offline", value: offline.length, color: "var(--status-danger)" },
+    { label: "No GPS", value: noGps, color: "var(--status-neutral)", opacity: 0.4 },
+  ];
 
   const weighments = useMemo(() => wb.weighments.filter((w) => inSite(w.siteId, site) && inRange(w.first.time, range)), [wb, site, range]);
   const wbCompleted = weighments.filter((w) => w.status === "completed").length;
@@ -305,20 +349,20 @@ export function OverviewPage() {
           />
         </KpiRow>
 
-        <KpiRow title="Attendance" note="Today" className="grid-cols-1 sm:grid-cols-3">
+        <KpiRow title="Fleet Attendance" note="Today" className="grid-cols-1 sm:grid-cols-3">
           <StatCard
-            label="Attendance"
+            label="Total Attendance"
             icon={<CalendarCheck className="size-3.5" aria-hidden />}
-            value={<Ratio part={allAttendance.present} whole={allAttendance.scheduled} />}
-            sub={attendanceSub(allAttendance, `${pct(allAttendance.present, allAttendance.scheduled)}% present`)}
+            value={<Ratio part={allDrivers.present} whole={allDrivers.scheduled} />}
+            sub={attendanceSub(allDrivers, `${pct(allDrivers.present, allDrivers.scheduled)}% present · ${allDrivers.registered} drivers`)}
             tone="success"
             onClick={go("attendance", "/attendance")}
           />
           <StatCard
-            label="Employee Drivers"
+            label="Fixed Drivers"
             icon={<UserCheck className="size-3.5" aria-hidden />}
-            value={<Ratio part={employeeDrivers.present} whole={employeeDrivers.scheduled} />}
-            sub={attendanceSub(employeeDrivers, `${employeeDrivers.registered} drivers`)}
+            value={<Ratio part={fixedDrivers.present} whole={fixedDrivers.scheduled} />}
+            sub={attendanceSub(fixedDrivers, `${fixedDrivers.registered} drivers`)}
             onClick={go("attendance", "/attendance")}
           />
           <StatCard
@@ -369,58 +413,15 @@ export function OverviewPage() {
 
         <div className="grid gap-4 lg:grid-cols-3">
           <Section title="Vehicle status" note="Right now" to={role.pages.includes("live-map") ? "/live-map" : undefined}>
-            <StatusBreakdown
-              parts={[
-                { label: "Moving", value: moving.length, cls: "bg-status-success" },
-                { label: "Stopped", value: stopped.length, cls: "bg-status-info" },
-                { label: "Idle", value: idle.length, cls: "bg-status-warning" },
-                { label: "Offline", value: offline.length, cls: "bg-status-danger" },
-                { label: "No GPS", value: noGps, cls: "bg-status-neutral/40" },
-              ]}
-            />
-            <p className="text-muted-foreground mt-3 text-xs">
-              Online {online.length} + offline {offline.length} = {fitted.length} GPS-fitted. Vehicles without GPS (Ardee not fitted and vendor) are seen only at the gate.
-            </p>
+            <VehicleStatusPie parts={statusParts} />
+            <p className="text-muted-foreground mt-3 text-xs">No GPS: vendor vehicles and Ardee vehicles without a tracker, seen only at the gate.</p>
           </Section>
-
-          <Section title="Attendance" note="Today" to={role.pages.includes("attendance") ? "/attendance" : undefined}>
-            <Figures
-              items={[
-                { label: "Registered", value: registered },
-                { label: "Scheduled today", value: scheduled },
-                { label: "Checked in", value: checkedIn, tone: "success" },
-                { label: "Checked out", value: checkedOut },
-                { label: "Yet to check in", value: yetToCheckIn, tone: yetToCheckIn ? "warning" : "neutral" },
-                { label: "Absent", value: absent, tone: absent ? "danger" : "neutral" },
-              ]}
-            />
-            <p className="text-muted-foreground mt-3 text-xs">
-              Checked in + checked out + yet to check in + absent = {checkedIn + checkedOut + yetToCheckIn + absent} of {scheduled} scheduled.
-              {pendingSync > 0 && ` ${pendingSync} records pending sync (attendance device offline).`}
-            </p>
+          <Section title="Fleet attendance trend" note={trend.label} to={role.pages.includes("attendance") ? "/attendance" : undefined}>
+            <AttendanceTrend rows={attendanceTrend} />
           </Section>
-
-          <div className="space-y-4">
-            <Section title="Trips" note="Date range" to={role.pages.includes("trips") ? "/trips" : undefined}>
-              <Figures
-                items={[
-                  { label: "Completed", value: tripsCompleted },
-                  { label: "In progress", value: tripsInProgress, tone: "info" },
-                  { label: "Distance", value: fmtKm(distance) },
-                ]}
-              />
-              {tripsCancelled > 0 && <p className="text-muted-foreground mt-2 text-xs">{tripsCancelled} cancelled, not counted.</p>}
-            </Section>
-            <Section title="Fuel" note="Date range" to={role.pages.includes("fuel-energy") ? "/fuel-energy?tab=events" : undefined}>
-              <Figures
-                items={[
-                  { label: "Refuels", value: refuels.length, sub: fmtL(refuels.reduce((s, e) => s + e.amountL, 0)), tone: "success" },
-                  { label: "Fuel drops to review", value: drops.length, sub: fmtL(drops.reduce((s, e) => s + e.amountL, 0)), tone: drops.length ? "danger" : "neutral" },
-                  { label: "Low fuel", value: lowFuel.length, tone: lowFuel.length ? "warning" : "neutral" },
-                ]}
-              />
-            </Section>
-          </div>
+          <Section title="Fuel trend" note={trend.label} to={role.pages.includes("fuel-energy") ? "/fuel-energy?tab=consumption" : undefined}>
+            <FuelTrend rows={fuelTrend} vehicles={sensorIds.size} />
+          </Section>
         </div>
 
         <div className="grid gap-4 xl:grid-cols-3">
@@ -546,6 +547,18 @@ function attendanceGroup(recs: readonly AttendanceRecord[], registered: number):
   };
 }
 
+function addGroups(a: AttendanceGroup, b: AttendanceGroup): AttendanceGroup {
+  return {
+    registered: a.registered + b.registered,
+    scheduled: a.scheduled + b.scheduled,
+    present: a.present + b.present,
+    yet: a.yet + b.yet,
+    absent: a.absent + b.absent,
+    leave: a.leave + b.leave,
+    off: a.off + b.off,
+  };
+}
+
 /** The lead text, then only the parts that aren't zero. Present + yet + absent = scheduled. */
 function attendanceSub(g: AttendanceGroup, lead: string): string {
   return [lead, g.yet && `${g.yet} yet to check in`, g.absent && `${g.absent} absent`, g.leave && `${g.leave} on leave`, g.off && `${g.off} weekly off`]
@@ -567,53 +580,5 @@ function Section({ title, note, to, children }: { title: string; note?: string; 
       </div>
       {children}
     </section>
-  );
-}
-
-const FIGURE_TONE: Record<Tone, string> = {
-  neutral: "text-foreground",
-  info: "text-status-info",
-  success: "text-status-success",
-  warning: "text-status-warning",
-  high: "text-status-high",
-  danger: "text-status-danger",
-};
-
-function Figures({ items }: { items: { label: string; value: ReactNode; sub?: string; tone?: Tone }[] }) {
-  return (
-    <dl className="grid grid-cols-3 gap-x-3 gap-y-3">
-      {items.map((it) => (
-        <div key={it.label}>
-          <dt className="text-muted-foreground text-xs">{it.label}</dt>
-          <dd className={cn("text-lg font-bold tabular-nums", FIGURE_TONE[it.tone ?? "neutral"])}>{it.value}</dd>
-          {it.sub && <dd className="text-muted-foreground text-xs">{it.sub}</dd>}
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function StatusBreakdown({ parts }: { parts: { label: string; value: number; cls: string }[] }) {
-  const total = parts.reduce((s, p) => s + p.value, 0);
-  return (
-    <div>
-      <div className="flex h-4 w-full gap-0.5 overflow-hidden rounded" role="img" aria-label={parts.map((p) => `${p.label} ${p.value}`).join(", ")}>
-        {parts
-          .filter((p) => p.value > 0)
-          .map((p) => (
-            <div key={p.label} className={cn("h-full first:rounded-l last:rounded-r", p.cls)} style={{ width: `${(p.value / total) * 100}%` }} title={`${p.label}: ${p.value} (${pct(p.value, total)}%)`} />
-          ))}
-      </div>
-      <ul className="mt-3 space-y-1.5">
-        {parts.map((p) => (
-          <li key={p.label} className="flex items-center gap-2 text-sm">
-            <span className={cn("size-2.5 rounded-sm", p.cls)} aria-hidden />
-            <span>{p.label}</span>
-            <span className="text-muted-foreground ml-auto text-xs tabular-nums">{pct(p.value, total)}%</span>
-            <span className="w-8 text-right font-medium tabular-nums">{p.value}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
