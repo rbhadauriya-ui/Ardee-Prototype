@@ -57,7 +57,7 @@ export function AttendanceKpiPanel({
     <section className="space-y-2" aria-label={title}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-sm font-bold">{title}</h2>
-        <span className="text-muted-foreground text-xs">{subtitle}</span>
+        {subtitle && <span className="text-muted-foreground text-xs">{subtitle}</span>}
       </div>
 
       <div className="grid gap-2 sm:grid-cols-3">
@@ -75,20 +75,17 @@ export function AttendanceKpiPanel({
           <Split own={own} contract={contract} a={k.rosteredSplit.own} b={k.rosteredSplit.contract} />
         </Box>
         <Box label="Present">
-          <div className="flex items-baseline gap-2">
-            <Big className="text-status-success">{fmtNum(k.present)}</Big>
-            <span className="text-muted-foreground text-xs">{k.presentPct}% of rostered</span>
-          </div>
+          <Big className="text-status-success">{fmtNum(k.present)}</Big>
           <Split own={own} contract={contract} a={k.presentSplit.own} b={k.presentSplit.contract} pctA={k.ownUtilisationPct} pctB={k.contractUtilisationPct} />
         </Box>
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
         {items.map((it) => (
-          <button key={it.key} type="button" onClick={() => onPick(it.key)} aria-pressed={active === it.key} className={tile(active === it.key, true)} title={it.caption}>
+          <button key={it.key} type="button" onClick={() => onPick(it.key)} aria-pressed={active === it.key} className={tile(active === it.key, true)} title={it.caption || undefined}>
             <div className="text-muted-foreground truncate text-xs font-medium">{it.label}</div>
             <div className={cn("text-xl leading-tight font-bold tabular-nums", VALUE_TONE[it.tone])}>{fmtNum(it.value)}</div>
-            <div className="text-muted-foreground truncate text-[11px]">{it.caption}</div>
+            {it.caption && <div className="text-muted-foreground truncate text-[11px]">{it.caption}</div>}
           </button>
         ))}
       </div>

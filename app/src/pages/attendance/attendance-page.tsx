@@ -365,7 +365,7 @@ function AttendanceMain() {
 
         <AttendanceKpiPanel
           title="People attendance"
-          subtitle={multiDay ? `${rangeText} · person-days over ${dayCount} days` : hasToday ? "Today's overview" : rangeText}
+          subtitle={multiDay ? `Person-days over ${dayCount} days` : ""}
           k={kpis}
           items={kpiStatusItems(kpis, { today: hasToday, past: hasPast })}
           unit={unit}
@@ -374,16 +374,9 @@ function AttendanceMain() {
           onAll={() => (setStatus("all"), setTab((t) => (t === "exceptions" ? "people" : t)))}
         />
 
-        <p className="text-muted-foreground text-xs">
-          Reconciles with the roster ({unit}):{" "}
-          {reconcileParts.map((s, i) => (
-            <span key={s}>
-              {i > 0 && " + "}
-              {fmtNum(counts.byStatus[s])} {ATT_STATUS_LABEL[s].toLowerCase()}
-            </span>
-          ))}{" "}
-          = <span className={reconciled === counts.rostered ? "font-semibold" : "text-status-danger font-semibold"}>{fmtNum(reconciled)}</span> rostered. Leave and
-          weekly off are not rostered. Attendance comes from the hub attendance devices, separate from vehicle GPS.
+        <p className={reconciled === counts.rostered ? "text-muted-foreground text-xs" : "text-status-danger text-xs"}>
+          {reconciled === counts.rostered ? "✓ The statuses add up to the rostered total." : `The statuses add up to ${fmtNum(reconciled)}, not the ${fmtNum(counts.rostered)} rostered.`} Attendance comes from the hub
+          attendance devices, separate from vehicle GPS.
         </p>
 
         {hubOutsideSite && (

@@ -193,18 +193,18 @@ export interface KpiItem {
 export function kpiStatusItems(k: AttendanceKpis, { today, past }: { today: boolean; past: boolean }): KpiItem[] {
   const items: KpiItem[] = [];
   if (today) {
-    items.push({ key: "checked_in", label: "Checked in", value: k.byStatus.checked_in, caption: "Working", tone: "info" });
-    items.push({ key: "checked_out", label: "Checked out", value: k.byStatus.checked_out, caption: "Completed", tone: "success" });
-    items.push({ key: "yet_to_check_in", label: "Pending", value: k.byStatus.yet_to_check_in, caption: "Yet to check in", tone: "neutral" });
+    items.push({ key: "checked_in", label: "Checked in", value: k.byStatus.checked_in, caption: "", tone: "info" });
+    items.push({ key: "checked_out", label: "Checked out", value: k.byStatus.checked_out, caption: "", tone: "success" });
+    items.push({ key: "yet_to_check_in", label: "Pending", value: k.byStatus.yet_to_check_in, caption: "", tone: "neutral" });
   }
   if (past) {
-    items.push({ key: "present", label: "Present", value: k.byStatus.present, caption: "Full day", tone: "success" });
-    items.push({ key: "missed_check_out", label: "Missed check-out", value: k.byStatus.missed_check_out, caption: "No out punch", tone: "warning" });
-    items.push({ key: "missed_check_in", label: "Missed check-in", value: k.byStatus.missed_check_in, caption: "No in punch", tone: "warning" });
+    items.push({ key: "present", label: "Present", value: k.byStatus.present, caption: "", tone: "success" });
+    items.push({ key: "missed_check_out", label: "Missed check-out", value: k.byStatus.missed_check_out, caption: "", tone: "warning" });
+    items.push({ key: "missed_check_in", label: "Missed check-in", value: k.byStatus.missed_check_in, caption: "", tone: "warning" });
   }
   items.push({ key: "absent", label: "Absent", value: k.byStatus.absent, caption: `${k.absentSplit.own} own · ${k.absentSplit.contract} contract`, tone: "danger" });
-  items.push({ key: "leave", label: "On leave", value: k.byStatus.leave, caption: "Approved leave", tone: "neutral" });
-  items.push({ key: "weekly_off", label: "Weekly off", value: k.byStatus.weekly_off, caption: "Day off", tone: "neutral" });
+  items.push({ key: "leave", label: "On leave", value: k.byStatus.leave, caption: "", tone: "neutral" });
+  items.push({ key: "weekly_off", label: "Weekly off", value: k.byStatus.weekly_off, caption: "", tone: "neutral" });
   const exceptionCaption =
     k.exceptions === 0 ? "None" : [k.pendingSync && `${k.pendingSync} pending sync`, k.missedIn && `${k.missedIn} missed in`, k.missedOut && `${k.missedOut} missed out`].filter(Boolean).join(" · ");
   items.push({ key: "exceptions", label: "Exceptions", value: k.exceptions, caption: exceptionCaption, tone: k.exceptions ? "warning" : "neutral" });
