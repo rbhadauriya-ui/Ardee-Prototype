@@ -5,7 +5,6 @@ import { Pill } from "@/components/common/badges";
 import { useCanDelete } from "@/components/common/confirm-delete";
 import { FilterBar, FilterSelect, SearchInput } from "@/components/common/filters";
 import { SimpleTable, type Column } from "@/components/common/simple-table";
-import { StatCard } from "@/components/common/stat-card";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -24,7 +23,9 @@ import {
   EXCEPTION_LABEL,
   PAST_STATUSES,
   TODAY_STATUSES,
+  attendanceKpis,
   countStatuses,
+  kpiStatusItems,
   deviceLastSync,
   inDayRange,
   recordExceptions,
@@ -32,6 +33,7 @@ import {
 } from "./attendance-meta";
 import { AttendanceTree } from "./attendance-tree";
 import { DeletePersonDialog } from "./delete-person-dialog";
+import { AttendanceKpiPanel } from "./attendance-kpi-panel";
 import { PersonFormDialog } from "./person-form-dialog";
 import { PersonHistorySheet } from "./person-history-sheet";
 import { LegacyProfileRedirect } from "../people/people-page";
@@ -124,6 +126,7 @@ function AttendanceMain() {
       .sort((a, b) => b.rec.dayStart - a.rec.dayStart || a.person.name.localeCompare(b.person.name));
   }, [attendance, scopedIds, range, peopleById, q]);
   const counts = useMemo(() => countStatuses(scoped.map((r) => r.rec)), [scoped]);
+  const kpis = useMemo(() => attendanceKpis(scoped.map((r) => r.rec), scopedPeople), [scoped, scopedPeople]);
   const dayCount = useMemo(() => new Set(scoped.map((r) => r.rec.day)).size, [scoped]);
   const multiDay = dayCount > 1;
   const todayStart = startOfToday(generatedAt);
@@ -137,7 +140,6 @@ function AttendanceMain() {
   );
 
   const exceptions: ExceptionRow[] = useMemo(() => scoped.flatMap((r) => recordExceptions(r.rec).map((kind) => ({ ...r, kind }))), [scoped]);
-  const exceptionCount = counts.missedIn + counts.missedOut + counts.pendingSync;
 
   const attendanceDevices = useMemo(() => devices.filter((d) => d.type === "attendance"), [devices]);
   const deviceRows: DeviceRow[] = useMemo(
@@ -162,10 +164,6 @@ function AttendanceMain() {
 
   const openPerson = params.get("person");
 
-  // Which status tiles apply: today's live statuses, past days' final statuses, or both for a range that includes today.
-  const statusTiles = ATT_STATUS_ORDER.filter(
-    (s) => (TODAY_STATUSES.has(s) ? hasToday : PAST_STATUSES.has(s) ? hasPast : s === "absent"),
-  );
   const reconcileParts = ATT_STATUS_ORDER.filter((s) => s !== "leave" && s !== "weekly_off" && (TODAY_STATUSES.has(s) ? hasToday : PAST_STATUSES.has(s) ? hasPast : true));
   const reconciled = reconcileParts.reduce((n, s) => n + counts.byStatus[s], 0);
 
@@ -320,7 +318,6 @@ function AttendanceMain() {
     ...ATT_STATUS_ORDER.map((s) => ({ value: s as StatusFilter, label: ATT_STATUS_LABEL[s] })),
     { value: "pending_sync", label: "Pending sync" },
   ];
-  const employees = scopedPeople.filter((p) => p.category === "employee").length;
 
   return (
     <>
@@ -366,31 +363,16 @@ function AttendanceMain() {
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
-          <StatCard label="Total registered" value={scopedPeople.length} sub={`${employees} employees · ${scopedPeople.length - employees} third party`} />
-          <StatCard label="Rostered" value={counts.rostered} sub={multiDay ? `person-days over ${dayCount} days` : "scheduled to work"} />
-          {statusTiles.map((s) => (
-            <StatCard
-              key={s}
-              label={ATT_STATUS_LABEL[s]}
-              value={counts.byStatus[s]}
-              sub={TILE_SUB[s]}
-              tone={ATT_STATUS_TONE[s] === "neutral" ? "neutral" : ATT_STATUS_TONE[s]}
-              active={status === s}
-              onClick={() => pickStatus(s)}
-            />
-          ))}
-          <StatCard label="Leave" value={counts.byStatus.leave} active={status === "leave"} onClick={() => pickStatus("leave")} />
-          <StatCard label="Weekly off" value={counts.byStatus.weekly_off} active={status === "weekly_off"} onClick={() => pickStatus("weekly_off")} />
-          <StatCard
-            label="Exceptions"
-            value={exceptionCount}
-            sub={`${counts.missedIn} missed in · ${counts.missedOut} missed out · ${counts.pendingSync} pending sync`}
-            tone={exceptionCount ? "warning" : "neutral"}
-            active={tab === "exceptions"}
-            onClick={() => setTab("exceptions")}
-          />
-        </div>
+        <AttendanceKpiPanel
+          title="People attendance"
+          subtitle={multiDay ? `${rangeText} · person-days over ${dayCount} days` : hasToday ? "Today's overview" : rangeText}
+          k={kpis}
+          items={kpiStatusItems(kpis, { today: hasToday, past: hasPast })}
+          unit={unit}
+          active={tab === "exceptions" ? "exceptions" : status === "all" ? "all" : status === "pending_sync" ? "exceptions" : status}
+          onPick={(key) => (key === "exceptions" ? setTab("exceptions") : pickStatus(key))}
+          onAll={() => (setStatus("all"), setTab((t) => (t === "exceptions" ? "people" : t)))}
+        />
 
         <p className="text-muted-foreground text-xs">
           Reconciles with the roster ({unit}):{" "}
@@ -479,16 +461,6 @@ function AttendanceMain() {
     </>
   );
 }
-
-const TILE_SUB: Partial<Record<AttendanceStatus, string>> = {
-  checked_in: "valid check-in, no check-out yet",
-  checked_out: "checked in and out",
-  yet_to_check_in: "scheduled, no check-in",
-  present: "checked in and out",
-  missed_check_out: "check-in, no check-out",
-  missed_check_in: "check-out, no check-in",
-  absent: "scheduled, no punch",
-};
 
 function startOfToday(generatedAt: number): number {
   const d = new Date(generatedAt);

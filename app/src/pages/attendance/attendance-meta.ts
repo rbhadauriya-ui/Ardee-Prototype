@@ -109,3 +109,104 @@ export function countStatuses(records: readonly AttendanceRecord[]): StatusCount
     total: records.length,
   };
 }
+
+// ------------------------------------------------------------ KPI panel --
+
+/** Status keys the KPI panel can filter by: a status, or the exceptions. */
+export type KpiKey = AttendanceStatus | "exceptions";
+
+export interface AttendanceKpis extends StatusCounts {
+  /** People in scope, and the split into own (Ardee employees) and contractual (third party). */
+  people: number;
+  own: number;
+  contract: number;
+  /** Checked in or out, present, or present without a check-out. */
+  present: number;
+  exceptions: number;
+  rosteredPct: number;
+  presentPct: number;
+  /** Own / contractual split of rostered, present and absent. */
+  rosteredSplit: Split;
+  presentSplit: Split;
+  absentSplit: Split;
+  /** Contract staff present ÷ contract staff rostered (how many we are using), in %. */
+  contractUtilisationPct: number;
+  ownUtilisationPct: number;
+}
+
+/** Own (Ardee employees) and contractual (third party) parts of one count. */
+export interface Split {
+  own: number;
+  contract: number;
+}
+
+/**
+ * The numbers behind the attendance KPI panel (Attendance and Drivers pages),
+ * from the records in scope and the people they belong to.
+ */
+export function attendanceKpis(records: readonly AttendanceRecord[], people: readonly { id: string; category: PersonCategory }[]): AttendanceKpis {
+  const c = countStatuses(records);
+  const own = people.filter((p) => p.category === "employee").length;
+  const isPresent = (r: AttendanceRecord) => r.status === "checked_in" || r.status === "checked_out" || r.status === "present" || r.status === "missed_check_out";
+  const present = records.filter(isPresent).length;
+  const pctOf = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0);
+  const contractIds = new Set(people.filter((p) => p.category === "third_party").map((p) => p.id));
+  const split = (keep: (r: AttendanceRecord) => boolean): Split => {
+    let o = 0;
+    let t = 0;
+    for (const r of records) if (keep(r)) contractIds.has(r.personId) ? t++ : o++;
+    return { own: o, contract: t };
+  };
+  const rosteredSplit = split(isRostered);
+  const presentSplit = split(isPresent);
+  const absentSplit = split((r) => r.status === "absent");
+  return {
+    ...c,
+    people: people.length,
+    own,
+    contract: people.length - own,
+    present,
+    exceptions: c.missedIn + c.missedOut + c.pendingSync,
+    rosteredPct: pctOf(c.rostered, c.total),
+    presentPct: pctOf(present, c.rostered),
+    rosteredSplit,
+    presentSplit,
+    absentSplit,
+    contractUtilisationPct: pctOf(presentSplit.contract, rosteredSplit.contract),
+    ownUtilisationPct: pctOf(presentSplit.own, rosteredSplit.own),
+  };
+}
+
+export interface KpiItem {
+  key: KpiKey;
+  label: string;
+  value: number;
+  caption: string;
+  tone: Tone;
+}
+
+/**
+ * The "Attendance status" grid: today's live statuses, past days' final
+ * statuses, or both for a range that includes today; then leave, weekly off
+ * and exceptions.
+ */
+export function kpiStatusItems(k: AttendanceKpis, { today, past }: { today: boolean; past: boolean }): KpiItem[] {
+  const items: KpiItem[] = [];
+  if (today) {
+    items.push({ key: "checked_in", label: "Checked in", value: k.byStatus.checked_in, caption: "Working", tone: "info" });
+    items.push({ key: "checked_out", label: "Checked out", value: k.byStatus.checked_out, caption: "Completed", tone: "success" });
+    items.push({ key: "yet_to_check_in", label: "Pending", value: k.byStatus.yet_to_check_in, caption: "Yet to check in", tone: "neutral" });
+  }
+  if (past) {
+    items.push({ key: "present", label: "Present", value: k.byStatus.present, caption: "Full day", tone: "success" });
+    items.push({ key: "missed_check_out", label: "Missed check-out", value: k.byStatus.missed_check_out, caption: "No out punch", tone: "warning" });
+    items.push({ key: "missed_check_in", label: "Missed check-in", value: k.byStatus.missed_check_in, caption: "No in punch", tone: "warning" });
+  }
+  items.push({ key: "absent", label: "Absent", value: k.byStatus.absent, caption: `${k.absentSplit.own} own · ${k.absentSplit.contract} contract`, tone: "danger" });
+  items.push({ key: "leave", label: "On leave", value: k.byStatus.leave, caption: "Approved leave", tone: "neutral" });
+  items.push({ key: "weekly_off", label: "Weekly off", value: k.byStatus.weekly_off, caption: "Day off", tone: "neutral" });
+  const exceptionCaption =
+    k.exceptions === 0 ? "None" : [k.pendingSync && `${k.pendingSync} pending sync`, k.missedIn && `${k.missedIn} missed in`, k.missedOut && `${k.missedOut} missed out`].filter(Boolean).join(" · ");
+  items.push({ key: "exceptions", label: "Exceptions", value: k.exceptions, caption: exceptionCaption, tone: k.exceptions ? "warning" : "neutral" });
+  return items;
+}
