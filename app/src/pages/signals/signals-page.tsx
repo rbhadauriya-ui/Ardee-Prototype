@@ -15,7 +15,7 @@ import { csvName, downloadCsv, toCsv } from "@/lib/csv";
 import { fmtDateTime, fmtWhen } from "@/lib/format";
 import { useFilters } from "@/store/filters";
 import { inRange, inSite, useSignals, type SignalRow } from "@/store/selectors";
-import { CATEGORY_META, ONGOING_TYPES } from "./signal-meta";
+import { CATEGORY_META, ONGOING_TYPES, canSeeSignal } from "./signal-meta";
 import { SignalSheet } from "./signal-sheet";
 
 type StatusFilter = "active" | SignalStatus | "all";
@@ -39,7 +39,7 @@ export function SignalsPage() {
     () =>
       all.filter(
         (s) =>
-          role.signalCategories.includes(s.category) &&
+          canSeeSignal(role, s) &&
           inSite(s.siteId, site) &&
           (inRange(s.time, range) || (ONGOING_TYPES.has(s.type) && s.status !== "resolved")),
       ),

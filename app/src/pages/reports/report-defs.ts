@@ -8,6 +8,8 @@ import type { AttendanceRecord, AttendanceStatus, Device, FuelDay, FuelEvent, Pe
 import { CLASS_LABEL, EXCEPTION_LABEL, type WeighbridgeView, type WeighmentView } from "@/data/weighbridge";
 import type { DateRange } from "@/lib/date-range";
 import { fmtDate, fmtDateTime, fmtTime, pct } from "@/lib/format";
+import type { RoleId } from "@/config/roles";
+import type { InventoryView, StockBook } from "@/store/inventory";
 import type { SignalRow } from "@/store/selectors";
 
 /*
@@ -31,6 +33,10 @@ export interface ReportCtx {
   wb: WeighbridgeView;
   vendors: readonly Vendor[];
   th: Thresholds;
+  /** Fuel stores and Workshop Stores (for the stock reports). */
+  inventory?: InventoryView;
+  /** Inventory (operations), for the stock reports. */
+  opsInventory?: StockBook;
 }
 
 export interface ReportColumn<T> {
@@ -49,6 +55,8 @@ export interface ReportDef<T> {
   rows: (ctx: ReportCtx) => T[];
   columns: ReportColumn<T>[];
   summary?: (rows: T[], ctx: ReportCtx) => { label: string; value: string | number }[];
+  /** Only for roles that can open the page it reports on (default: everyone who opens Reports). */
+  visible?: (role: RoleId) => boolean;
 }
 
 // Rows of different reports have different shapes; the list only needs the common surface.

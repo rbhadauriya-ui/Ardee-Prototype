@@ -136,7 +136,8 @@ function Body({ bunkId }: { bunkId: string }) {
   );
 }
 
-function SettingsForm({ view }: { view: BunkView }) {
+/** Store settings (Management): capacity, reorder level, tank or barrels. Also used in Configuration. */
+export function SettingsForm({ view }: { view: BunkView }) {
   const [storage, setStorage] = useState<FuelStorage>(view.storage);
   const [barrel, setBarrel] = useState(String(view.barrelL ?? BARREL_L));
   const [capacity, setCapacity] = useState(String(view.capacityL));
