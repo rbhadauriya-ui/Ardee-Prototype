@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
-import { ArrowRight, Building2, CalendarCheck, Fuel, Gauge, Navigation, Pause, Route, Scale, Truck, Wifi, WifiOff } from "lucide-react";
+import { startOfDay } from "date-fns";
+import { ArrowRight, CalendarCheck, Droplet, Fuel, Gauge, Handshake, Navigation, Pause, Route, Scale, Truck, UserCheck, Wifi, WifiOff } from "lucide-react";
 import { Pill, SEVERITY_LABEL, SEVERITY_TONE, SeverityBadge } from "@/components/common/badges";
 import { SimpleTable, type Column } from "@/components/common/simple-table";
 import { StatCard, type Tone } from "@/components/common/stat-card";
@@ -11,10 +12,25 @@ import { SITES, getSite, type Site } from "@/config/sites";
 import { isRostered } from "@/data/attendance";
 import { SEVERITY_ORDER } from "@/data/signals";
 import { kmSoFar } from "@/data/trips";
-import { fmtKm, fmtL, fmtNum, fmtWhen, pct } from "@/lib/format";
+import type { AttendanceRecord, AttendanceStatus, FuelEventType, Person, PersonCategory } from "@/data/types";
+import { fmtDuration, fmtKm, fmtL, fmtNum, fmtWhen, pct } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useFilters } from "@/store/filters";
-import { inRange, inSite, useAttendance, useFuelEvents, usePeople, useSignals, useTrips, useVehicles, useWeighbridge, type SignalRow } from "@/store/selectors";
+import {
+  inRange,
+  inSite,
+  useAttendance,
+  useFuelData,
+  useFuelDays,
+  useFuelEvents,
+  useGeneratedAt,
+  usePeople,
+  useSignals,
+  useTrips,
+  useVehicles,
+  useWeighbridge,
+  type SignalRow,
+} from "@/store/selectors";
 import { CATEGORY_META, ONGOING_TYPES, canSeeSignal } from "../signals/signal-meta";
 
 interface HubRow {
@@ -34,6 +50,8 @@ interface HubRow {
 const ASSIGN_TYPES = new Set(["wb.unmatched", "anpr.unregistered"]);
 /** The Fuel Alerts card: refuels, drops and low fuel (sensor health is shown on its own line). */
 const FUEL_ALERT_TYPES = new Set(["fuel.refuel", "fuel.drop", "fuel.low"]);
+/** A fuel event's signal id is `<type>:<event id>` (data/signals.ts). */
+const FUEL_SIGNAL_TYPE: Record<FuelEventType, string> = { refuel: "fuel.refuel", drop: "fuel.drop", low_fuel: "fuel.low" };
 const REVIEW_TYPES = new Set(["fuel.drop", "gps.overspeed", "wb.overload", "wb.tare_mismatch", "anpr.check", "anpr.failed"]);
 
 function actionLabel(s: SignalRow): string {
@@ -45,16 +63,19 @@ function actionLabel(s: SignalRow): string {
 
 /** Doc section 4: KPI cards, summaries, "Needs your action" and recent activity. */
 export function OverviewPage() {
-  const { range, site, now, role } = useFilters();
+  const { range, site, now, role, rangeText } = useFilters();
   const nowMs = now.getTime();
   const navigate = useNavigate();
   const vehicles = useVehicles();
   const people = usePeople();
   const trips = useTrips();
   const attendance = useAttendance();
+  const fuelData = useFuelData();
+  const fuelDays = useFuelDays();
   const fuelEvents = useFuelEvents();
   const wb = useWeighbridge();
   const signals = useSignals();
+  const generatedAt = useGeneratedAt();
 
   const go = (page: PageId, path: string) => (role.pages.includes(page) ? () => navigate(path) : undefined);
 
@@ -67,6 +88,9 @@ export function OverviewPage() {
   const stopped = fitted.filter((v) => v.status === "stopped");
   const idle = fitted.filter((v) => v.status === "idle");
   const noGps = fleet.length - fitted.length;
+  const ownFleet = fleet.filter((v) => v.ownership === "ardee").length;
+  // offlineForMin is counted back from when the data was generated.
+  const longestOfflineMin = offline.reduce((m, v) => (v.offlineForMin === undefined ? m : Math.max(m, v.offlineForMin + (nowMs - generatedAt) / 60_000)), 0);
 
   const rangeTrips = useMemo(() => trips.filter((t) => inSite(t.siteId, site) && inRange(t.start, range)), [trips, site, range]);
   const tripsCompleted = rangeTrips.filter((t) => t.status === "completed").length;
@@ -84,6 +108,17 @@ export function OverviewPage() {
   const yetToCheckIn = countStatus("yet_to_check_in");
   const absent = countStatus("absent");
   const pendingSync = today.filter((a) => a.pendingSync).length;
+  const allAttendance = attendanceGroup(today, registered);
+  const personById = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
+  const driverAttendance = (category: PersonCategory) => {
+    const isGroup = (p: Person | undefined) => !!p && p.isDriver && p.category === category;
+    return attendanceGroup(
+      today.filter((a) => isGroup(personById.get(a.personId))),
+      people.filter((p) => inSite(p.hubId, site) && isGroup(p)).length,
+    );
+  };
+  const employeeDrivers = driverAttendance("employee");
+  const contractDrivers = driverAttendance("third_party");
 
   const fuelInRange = useMemo(() => fuelEvents.filter((e) => inSite(e.siteId, site) && inRange(e.time, range)), [fuelEvents, site, range]);
   const refuels = fuelInRange.filter((e) => e.type === "refuel");
@@ -96,11 +131,26 @@ export function OverviewPage() {
   );
   const fuelAlerts = openFuel.filter((s) => FUEL_ALERT_TYPES.has(s.type));
   const sensorsOffline = openFuel.filter((s) => s.type === "fuel.sensor_offline").length;
+  const openRefuels = fuelAlerts.filter((s) => s.type === "fuel.refuel").length;
   const openDrops = fuelAlerts.filter((s) => s.type === "fuel.drop").length;
   const openLow = fuelAlerts.filter((s) => s.type === "fuel.low").length;
+  const openFuelIds = new Set(fuelAlerts.map((s) => s.id));
+  const openLitres = (t: FuelEventType) =>
+    fuelInRange.filter((e) => e.type === t && openFuelIds.has(`${FUEL_SIGNAL_TYPE[t]}:${e.id}`)).reduce((s, e) => s + e.amountL, 0);
+
+  // Fuel consumed: the same sum as the Fuel & Energy page's "Consumed" card (sensor vehicles, whole days in the range).
+  const sensorIds = useMemo(() => new Set(fleet.filter((v) => v.fuelSensorId && fuelData.byVehicle.has(v.id)).map((v) => v.id)), [fleet, fuelData]);
+  const dayFrom = startOfDay(range.from).getTime();
+  const rangeFuelDays = useMemo(
+    () => fuelDays.filter((d) => sensorIds.has(d.vehicleId) && d.dayStart >= dayFrom && d.dayStart <= range.to.getTime()),
+    [fuelDays, sensorIds, dayFrom, range],
+  );
+  const consumedL = rangeFuelDays.reduce((s, d) => s + d.consumedL, 0);
+  const sensorKm = rangeFuelDays.reduce((s, d) => s + d.km, 0);
 
   const weighments = useMemo(() => wb.weighments.filter((w) => inSite(w.siteId, site) && inRange(w.first.time, range)), [wb, site, range]);
   const wbCompleted = weighments.filter((w) => w.status === "completed").length;
+  const wbNetKg = weighments.reduce((s, w) => s + (w.status === "completed" && w.netKg ? w.netKg : 0), 0);
   const wbSites = sites.filter((s) => s.weighbridge);
 
   const visibleSignals = useMemo(() => signals.filter((s) => canSeeSignal(role, s) && inSite(s.siteId, site)), [signals, role, site]);
@@ -221,64 +271,101 @@ export function OverviewPage() {
     <>
       <PageHeader page="overview" />
       <div className="space-y-4 p-6">
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
-          <StatCard label="Vehicles Online" icon={<Wifi className="size-3.5" aria-hidden />} value={online.length} sub={`of ${fitted.length} GPS-fitted · now`} tone="success" onClick={go("live-map", "/live-map")} />
-          <StatCard
-            label="Vehicles Offline"
-            icon={<WifiOff className="size-3.5" aria-hidden />}
-            value={offline.length}
-            sub="not reporting"
-            tone={offline.length ? "danger" : "neutral"}
-            onClick={go("vehicles", "/vehicles")}
-          />
-          <StatCard label="Moving" icon={<Navigation className="size-3.5" aria-hidden />} value={moving.length} sub="right now" tone="info" onClick={go("live-map", "/live-map")} />
-          <StatCard
-            label="Stopped"
-            icon={<Pause className="size-3.5" aria-hidden />}
-            value={stopped.length + idle.length}
-            sub={`${stopped.length} stopped · ${idle.length} idle`}
-            onClick={go("live-map", "/live-map")}
-          />
+        <KpiRow title="Fleet" note="Right now" className="md:grid-cols-3 xl:grid-cols-5">
           <StatCard
             label="Total Fleet"
             icon={<Truck className="size-3.5" aria-hidden />}
             value={fleet.length}
-            sub={`${fitted.length} fitted · ${noGps} not fitted`}
+            sub={`${ownFleet} Ardee · ${fleet.length - ownFleet} vendor`}
             onClick={go("vehicles", "/vehicles")}
           />
+          <StatCard
+            label="Vehicles Online"
+            icon={<Wifi className="size-3.5" aria-hidden />}
+            value={online.length}
+            sub={`of ${fitted.length} GPS-fitted (${pct(online.length, fitted.length)}%)`}
+            tone="success"
+            onClick={go("live-map", "/live-map")}
+          />
+          <StatCard label="Moving" icon={<Navigation className="size-3.5" aria-hidden />} value={moving.length} sub="on the road now" tone="info" onClick={go("live-map", "/live-map")} />
+          <StatCard
+            label="Stopped"
+            icon={<Pause className="size-3.5" aria-hidden />}
+            value={stopped.length + idle.length}
+            sub={idle.length ? `${stopped.length} stopped · ${idle.length} idling, engine on` : `${stopped.length} stopped`}
+            onClick={go("live-map", "/live-map")}
+          />
+          <StatCard
+            label="Vehicles Offline"
+            icon={<WifiOff className="size-3.5" aria-hidden />}
+            value={offline.length}
+            sub={longestOfflineMin > 0 ? `not reporting · longest ${fmtDuration(longestOfflineMin)}` : "not reporting"}
+            tone={offline.length ? "danger" : "neutral"}
+            onClick={go("vehicles", "/vehicles")}
+          />
+        </KpiRow>
+
+        <KpiRow title="Attendance" note="Today" className="grid-cols-1 sm:grid-cols-3">
+          <StatCard
+            label="Attendance"
+            icon={<CalendarCheck className="size-3.5" aria-hidden />}
+            value={<Ratio part={allAttendance.present} whole={allAttendance.scheduled} />}
+            sub={attendanceSub(allAttendance, `${pct(allAttendance.present, allAttendance.scheduled)}% present`)}
+            tone="success"
+            onClick={go("attendance", "/attendance")}
+          />
+          <StatCard
+            label="Employee Drivers"
+            icon={<UserCheck className="size-3.5" aria-hidden />}
+            value={<Ratio part={employeeDrivers.present} whole={employeeDrivers.scheduled} />}
+            sub={attendanceSub(employeeDrivers, `${employeeDrivers.registered} drivers`)}
+            onClick={go("attendance", "/attendance")}
+          />
+          <StatCard
+            label="Contractual Drivers"
+            icon={<Handshake className="size-3.5" aria-hidden />}
+            value={<Ratio part={contractDrivers.present} whole={contractDrivers.scheduled} />}
+            sub={attendanceSub(contractDrivers, `${contractDrivers.registered} drivers`)}
+            onClick={go("attendance", "/attendance")}
+          />
+        </KpiRow>
+
+        <KpiRow title="Trips, fuel & weighbridge" note={rangeText} className="md:grid-cols-3 xl:grid-cols-5">
           <StatCard
             label="Trips"
             icon={<Route className="size-3.5" aria-hidden />}
             value={tripsCompleted + tripsInProgress}
-            sub={`${tripsCompleted} completed · ${tripsInProgress} in progress`}
+            sub={`${tripsCompleted} completed · ${tripsInProgress} in progress${tripsCancelled ? ` · ${tripsCancelled} cancelled, not counted` : ""}`}
             onClick={go("trips", "/trips")}
           />
-          <StatCard label="Distance Travelled" icon={<Gauge className="size-3.5" aria-hidden />} value={fmtKm(distance)} sub="in the date range" onClick={go("trips", "/trips")} />
-          <StatCard label="Hubs" icon={<Building2 className="size-3.5" aria-hidden />} value={sites.length} sub="active sites" onClick={go("hubs", "/hubs")} />
+          <StatCard label="Distance Travelled" icon={<Gauge className="size-3.5" aria-hidden />} value={fmtKm(distance)} sub="completed and in-progress trips" onClick={go("trips", "/trips")} />
           <StatCard
-            label="Attendance"
-            icon={<CalendarCheck className="size-3.5" aria-hidden />}
-            value={checkedIn}
-            sub={`checked in · ${checkedOut} out · ${yetToCheckIn} yet to`}
-            tone="success"
-            onClick={go("attendance", "/attendance")}
+            label="Fuel Consumed"
+            icon={<Droplet className="size-3.5" aria-hidden />}
+            value={fmtL(consumedL)}
+            sub={`${consumedL > 0 ? `${fmtNum(sensorKm / consumedL, 2)} km/L · ` : ""}${sensorIds.size} fuel-sensor vehicles`}
+            onClick={go("fuel-energy", "/fuel-energy?tab=consumption")}
           />
           <StatCard
             label="Fuel Alerts"
             icon={<Fuel className="size-3.5" aria-hidden />}
             value={fuelAlerts.length}
-            sub={`open · ${openDrops} drops · ${openLow} low fuel${sensorsOffline ? ` · ${sensorsOffline} sensor${sensorsOffline === 1 ? "" : "s"} offline` : ""}`}
+            sub={`${openRefuels} refuels (${fmtL(openLitres("refuel"))}) · ${openDrops} drops (${fmtL(openLitres("drop"))}) · ${openLow} low fuel${sensorsOffline ? ` · ${sensorsOffline} sensor${sensorsOffline === 1 ? "" : "s"} offline` : ""}`}
             tone={openDrops ? "danger" : fuelAlerts.length ? "warning" : "neutral"}
             onClick={go("fuel-energy", "/fuel-energy?tab=events")}
           />
           <StatCard
-            label="Weighbridge"
+            label="Weighbridge Transactions"
             icon={<Scale className="size-3.5" aria-hidden />}
             value={weighments.length}
-            sub={wbSites.length ? `${wbCompleted} completed · ${weighments.length - wbCompleted} open` : "no weighbridge here"}
+            sub={
+              wbSites.length
+                ? `${wbCompleted} completed · ${weighments.length - wbCompleted} open${wbNetKg > 0 ? ` · ${fmtNum(wbNetKg / 1000)} t net` : ""}`
+                : "no weighbridge here"
+            }
             onClick={go("weighbridge", "/weighbridge?tab=weighments")}
           />
-        </div>
+        </KpiRow>
 
         <div className="grid gap-4 lg:grid-cols-3">
           <Section title="Vehicle status" note="Right now" to={role.pages.includes("live-map") ? "/live-map" : undefined}>
@@ -409,6 +496,61 @@ export function OverviewPage() {
       </div>
     </>
   );
+}
+
+/** One row of KPI cards with its heading and the time it covers ("Right now", "Today", the date range). */
+function KpiRow({ title, note, className, children }: { title: string; note: string; className?: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="space-y-2">
+      <div className="flex items-baseline gap-2">
+        <h2 className="text-sm font-semibold">{title}</h2>
+        <span className="text-muted-foreground text-xs">{note}</span>
+      </div>
+      <div className={cn("grid grid-cols-2 gap-3", className)}>{children}</div>
+    </section>
+  );
+}
+
+/** "100 / 109": present out of scheduled. */
+function Ratio({ part, whole }: { part: number; whole: number }) {
+  return (
+    <>
+      {fmtNum(part)}
+      <span className="text-muted-foreground text-base font-medium"> / {fmtNum(whole)}</span>
+    </>
+  );
+}
+
+interface AttendanceGroup {
+  registered: number;
+  /** Rostered today: everyone except leave and weekly off. */
+  scheduled: number;
+  /** Checked in or already checked out. */
+  present: number;
+  yet: number;
+  absent: number;
+  leave: number;
+  off: number;
+}
+
+function attendanceGroup(recs: readonly AttendanceRecord[], registered: number): AttendanceGroup {
+  const n = (s: AttendanceStatus) => recs.filter((a) => a.status === s).length;
+  return {
+    registered,
+    scheduled: recs.filter(isRostered).length,
+    present: n("checked_in") + n("checked_out"),
+    yet: n("yet_to_check_in"),
+    absent: n("absent"),
+    leave: n("leave"),
+    off: n("weekly_off"),
+  };
+}
+
+/** The lead text, then only the parts that aren't zero. Present + yet + absent = scheduled. */
+function attendanceSub(g: AttendanceGroup, lead: string): string {
+  return [lead, g.yet && `${g.yet} yet to check in`, g.absent && `${g.absent} absent`, g.leave && `${g.leave} on leave`, g.off && `${g.off} weekly off`]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 function Section({ title, note, to, children }: { title: string; note?: string; to?: string; children: ReactNode }) {

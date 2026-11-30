@@ -20,8 +20,10 @@ export function fmtWhen(t: number, now: number = Date.now()): string {
 export function fmtDuration(min: number): string {
   if (min < 1) return "<1 min";
   if (min < 60) return `${Math.round(min)} min`;
-  const h = Math.floor(min / 60);
-  const m = Math.round(min % 60);
+  // Round once, so 2,879.6 min is "48 h" rather than "47 h 60 min".
+  const total = Math.round(min);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
   if (h < 48) return m ? `${h} h ${m} min` : `${h} h`;
   return `${Math.round(h / 24)} days`;
 }
