@@ -18,8 +18,10 @@ import { fmtDateTime, fmtDuration, fmtKm, fmtNum, fmtWhen } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useFilters } from "@/store/filters";
 import { inRange, inSite, usePeople, useThresholds, useTrips, useVehicles } from "@/store/selectors";
+import { LOAD_LABEL, LOAD_TONE, type LoadState, type TripLoad } from "./trip-load";
 import { TripSheet } from "./trip-sheet";
 import { TRIP_STATUS_LABEL, TRIP_STATUS_TONE, tripMinutes, type TripStatus } from "./trip-utils";
+import { useTripLoads } from "./use-trip-loads";
 
 type Tab = "vehicles" | "trips";
 
@@ -28,6 +30,7 @@ interface TripRow {
   km: number;
   minutes: number;
   driverName: string;
+  load: TripLoad;
 }
 
 interface VehicleRow {
@@ -39,7 +42,11 @@ interface VehicleRow {
   inProgress: number;
   km: number;
   minutes: number;
+  loadedKm: number;
+  emptyKm: number;
 }
+
+const NO_LOAD: TripLoad = { state: "unknown", basis: "" };
 
 /** Doc 5.4: for a selected vehicle and date range, how many trips and how many km. */
 export function TripsPage() {
@@ -55,6 +62,8 @@ export function TripsPage() {
   const [tab, setTab] = useState<Tab>(params.get("vehicle") ? "trips" : "vehicles");
   const [driverFilter, setDriverFilter] = useState("all");
   const [status, setStatus] = useState<"all" | TripStatus>("all");
+  const [loadFilter, setLoadFilter] = useState<"all" | LoadState>("all");
+  const loads = useTripLoads();
 
   const setParam = (key: string, value: string | null) =>
     setParams(
@@ -77,15 +86,27 @@ export function TripsPage() {
     () => inScope.filter((t) => (vehicleFilter === "all" || t.vehicleId === vehicleFilter) && (driverFilter === "all" || t.driverId === driverFilter)),
     [inScope, vehicleFilter, driverFilter],
   );
-  // + status: what the tables show.
+  // + status and load: what the tables show.
   const shown: TripRow[] = useMemo(
     () =>
       base
         .filter((t) => status === "all" || t.status === status)
-        .map((t) => ({ t, km: kmSoFar(t, nowMs), minutes: tripMinutes(t, nowMs), driverName: t.driverId ? (personName.get(t.driverId) ?? t.driverId) : "–" }))
+        .map((t) => ({ t, km: kmSoFar(t, nowMs), minutes: tripMinutes(t, nowMs), driverName: t.driverId ? (personName.get(t.driverId) ?? t.driverId) : "–", load: loads.get(t.id) ?? NO_LOAD }))
+        .filter((r) => loadFilter === "all" || r.load.state === loadFilter)
         .sort((a, b) => b.t.start - a.t.start),
-    [base, status, nowMs, personName],
+    [base, status, nowMs, personName, loads, loadFilter],
   );
+  // Loaded / empty split of the trips run (not cancelled), before the load filter.
+  const loadSplit = useMemo(() => {
+    const out = { loaded: { n: 0, km: 0 }, empty: { n: 0, km: 0 }, unknown: { n: 0, km: 0 } };
+    for (const t of base) {
+      if (t.status === "cancelled" || (status !== "all" && t.status !== status)) continue;
+      const k = (loads.get(t.id) ?? NO_LOAD).state;
+      out[k].n++;
+      out[k].km += kmSoFar(t, nowMs);
+    }
+    return out;
+  }, [base, status, loads, nowMs]);
 
   const count = (s: TripStatus) => base.filter((t) => t.status === s).length;
   const totalKm = shown.reduce((s, r) => s + r.km, 0);
@@ -96,7 +117,7 @@ export function TripsPage() {
     for (const r of shown) {
       let row = by.get(r.t.vehicleId);
       if (!row) {
-        row = { vehicleId: r.t.vehicleId, vehicle: vehicleById.get(r.t.vehicleId), trips: 0, driven: 0, cancelled: 0, inProgress: 0, km: 0, minutes: 0 };
+        row = { vehicleId: r.t.vehicleId, vehicle: vehicleById.get(r.t.vehicleId), trips: 0, driven: 0, cancelled: 0, inProgress: 0, km: 0, minutes: 0, loadedKm: 0, emptyKm: 0 };
         by.set(r.t.vehicleId, row);
       }
       row.trips++;
@@ -105,6 +126,8 @@ export function TripsPage() {
       if (r.t.status === "in_progress") row.inProgress++;
       row.km += r.km;
       row.minutes += r.minutes;
+      if (r.load.state === "loaded") row.loadedKm += r.km;
+      if (r.load.state === "empty") row.emptyKm += r.km;
     }
     return [...by.values()].sort((a, b) => b.km - a.km);
   }, [shown, vehicleById]);
@@ -125,11 +148,16 @@ export function TripsPage() {
     setVehicleFilter(id);
     setTab("trips");
   };
-  const filtered = vehicleFilter !== "all" || driverFilter !== "all" || status !== "all";
+  const filtered = vehicleFilter !== "all" || driverFilter !== "all" || status !== "all" || loadFilter !== "all";
   const clearFilters = () => {
     setVehicleFilter("all");
     setDriverFilter("all");
     setStatus("all");
+    setLoadFilter("all");
+  };
+  const toggleLoad = (s: LoadState) => {
+    setLoadFilter((cur) => (cur === s ? "all" : s));
+    setTab("trips");
   };
 
   const vehicleColumns: Column<VehicleRow>[] = [
@@ -147,6 +175,8 @@ export function TripsPage() {
     { key: "n", header: "Trips", numeric: true, cell: (r) => fmtNum(r.trips) },
     { key: "c", header: "Cancelled", numeric: true, cell: (r) => (r.cancelled ? fmtNum(r.cancelled) : "–") },
     { key: "km", header: "Total km", numeric: true, cell: (r) => <span className="font-semibold">{fmtKm(r.km)}</span> },
+    { key: "lkm", header: "Loaded km", numeric: true, cell: (r) => (r.loadedKm ? fmtKm(r.loadedKm) : "–") },
+    { key: "ekm", header: "Empty km", numeric: true, cell: (r) => (r.emptyKm ? fmtKm(r.emptyKm) : "–") },
     { key: "avg", header: "Avg km / trip", numeric: true, cell: (r) => (r.driven ? fmtKm(r.km / r.driven) : "–") },
     { key: "dur", header: "Total duration", numeric: true, cell: (r) => (r.driven ? fmtDuration(r.minutes) : "–") },
     { key: "avgdur", header: "Avg duration", numeric: true, cell: (r) => (r.driven ? fmtDuration(r.minutes / r.driven) : "–") },
@@ -180,6 +210,19 @@ export function TripsPage() {
         </span>
       ),
     },
+    {
+      key: "load",
+      header: "Load",
+      cell: (r) =>
+        r.t.status === "cancelled" ? (
+          <span className="text-muted-foreground">–</span>
+        ) : (
+          <div title={r.load.basis}>
+            <Pill tone={LOAD_TONE[r.load.state]}>{LOAD_LABEL[r.load.state]}</Pill>
+            {r.load.state === "loaded" && r.load.netKg !== undefined && <div className="text-muted-foreground mt-0.5 text-xs whitespace-nowrap tabular-nums">{fmtNum(r.load.netKg)} kg</div>}
+          </div>
+        ),
+    },
     { key: "km", header: "Distance", numeric: true, cell: (r) => fmtKm(r.km) },
     { key: "dur", header: "Duration", numeric: true, cell: (r) => (r.t.status === "cancelled" ? "–" : fmtDuration(r.minutes)) },
     {
@@ -203,7 +246,7 @@ export function TripsPage() {
   const exportCsv = () => {
     const meta = [
       `Trips · ${siteText} · ${rangeText}`,
-      `Filters: vehicle ${vehicleFilter === "all" ? "all" : formatPlate(vehicleFilter)}; driver ${driverFilter === "all" ? "all" : (personName.get(driverFilter) ?? driverFilter)}; status ${status === "all" ? "all" : TRIP_STATUS_LABEL[status]}`,
+      `Filters: vehicle ${vehicleFilter === "all" ? "all" : formatPlate(vehicleFilter)}; driver ${driverFilter === "all" ? "all" : (personName.get(driverFilter) ?? driverFilter)}; status ${status === "all" ? "all" : TRIP_STATUS_LABEL[status]}; load ${loadFilter === "all" ? "all" : LOAD_LABEL[loadFilter]}`,
       `Total: ${shown.length} trips, ${Math.round(totalKm * 10) / 10} km`,
     ];
     if (tab === "vehicles") {
@@ -217,6 +260,8 @@ export function TripsPage() {
         { header: "Avg km per trip", value: (r) => (r.driven ? Math.round((r.km / r.driven) * 10) / 10 : "") },
         { header: "Total duration (min)", value: (r) => Math.round(r.minutes) },
         { header: "Avg duration (min)", value: (r) => (r.driven ? Math.round(r.minutes / r.driven) : "") },
+        { header: "Loaded km", value: (r) => Math.round(r.loadedKm * 10) / 10 },
+        { header: "Empty km", value: (r) => Math.round(r.emptyKm * 10) / 10 },
       ];
       downloadCsv(csvName("trips-by-vehicle"), toCsv(cols, byVehicle, meta));
     } else {
@@ -234,6 +279,11 @@ export function TripsPage() {
         { header: "Max speed (km/h)", value: (r) => (r.t.status === "cancelled" ? "" : r.t.maxSpeedKmh) },
         { header: "Overspeed", value: (r) => (r.t.status !== "cancelled" && r.t.maxSpeedKmh > th.overspeedKmh ? "Yes" : "") },
         { header: "Status", value: (r) => TRIP_STATUS_LABEL[r.t.status] },
+        { header: "Load", value: (r) => (r.t.status === "cancelled" ? "" : LOAD_LABEL[r.load.state]) },
+        { header: "Net load (kg)", value: (r) => (r.load.state === "loaded" ? r.load.netKg : "") },
+        { header: "Material", value: (r) => (r.load.state === "loaded" ? r.load.material : "") },
+        { header: "Weighbridge ticket", value: (r) => r.load.ticketId },
+        { header: "Load basis", value: (r) => r.load.basis },
       ];
       downloadCsv(csvName("trips"), toCsv(cols, shown, meta));
     }
@@ -269,6 +319,26 @@ export function TripsPage() {
           />
         </div>
 
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {(["loaded", "empty", "unknown"] as const).map((k) => (
+            <StatCard
+              key={k}
+              label={k === "loaded" ? "Loaded trips" : k === "empty" ? "Empty trips" : "Not weighed"}
+              value={fmtNum(loadSplit[k].n)}
+              sub={`${fmtKm(loadSplit[k].km)}${k === "unknown" ? " · no weighbridge ticket either side" : ""}`}
+              tone={k === "loaded" ? "success" : k === "empty" ? "warning" : "neutral"}
+              active={loadFilter === k}
+              onClick={() => toggleLoad(k)}
+            />
+          ))}
+        </div>
+
+        <div className="text-muted-foreground flex items-start gap-2 rounded-md border border-dashed px-3 py-2 text-xs">
+          <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+          Load comes from the weighbridge (Units 1, 2 and 5), since trips carry no weight. A truck is weighed while parked between trips: after a loading ticket (outward) the next trip is Loaded and the one before arrived Empty; after a delivery ticket
+          (inward) the trip before arrived Loaded and the next one left Empty. Trips with no ticket either side are Not weighed. Hover a tag to see its ticket.
+        </div>
+
         <div className="text-muted-foreground flex items-start gap-2 rounded-md border border-dashed px-3 py-2 text-xs">
           <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           Trips that started in the selected range. Distance is the km driven so far: the whole trip once done, the part driven for a trip in progress. It is the sum of the rows below and matches the Overview's
@@ -293,6 +363,17 @@ export function TripsPage() {
                   { value: "completed", label: "Completed" },
                   { value: "in_progress", label: "In progress" },
                   { value: "cancelled", label: "Cancelled" },
+                ]}
+              />
+              <FilterSelect
+                label="Load"
+                value={loadFilter}
+                onChange={setLoadFilter}
+                options={[
+                  { value: "all", label: "All" },
+                  { value: "loaded", label: "Loaded" },
+                  { value: "empty", label: "Empty" },
+                  { value: "unknown", label: "Not weighed" },
                 ]}
               />
               {filtered && (
