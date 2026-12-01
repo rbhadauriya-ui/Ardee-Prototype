@@ -31,7 +31,7 @@ import {
   useWeighbridge,
   type SignalRow,
 } from "@/store/selectors";
-import { PAST_STATUSES } from "../attendance/attendance-meta";
+import { isPresent } from "../attendance/attendance-meta";
 import { CATEGORY_META, ONGOING_TYPES, canSeeSignal } from "../signals/signal-meta";
 import { AttendanceTrend, FuelTrend, VehicleStatusPie, type AttendanceDay, type FuelTrendDay, type StatusPart } from "./overview-charts";
 
@@ -54,8 +54,6 @@ const ASSIGN_TYPES = new Set(["wb.unmatched", "anpr.unregistered"]);
 const FUEL_ALERT_TYPES = new Set(["fuel.refuel", "fuel.drop", "fuel.low"]);
 /** A fuel event's signal id is `<type>:<event id>` (data/signals.ts). */
 const FUEL_SIGNAL_TYPE: Record<FuelEventType, string> = { refuel: "fuel.refuel", drop: "fuel.drop", low_fuel: "fuel.low" };
-/** Present on a day: checked in / out today, or a past day with at least one punch (as on the Attendance page). */
-const PRESENT_STATUSES: ReadonlySet<AttendanceStatus> = new Set<AttendanceStatus>(["checked_in", "checked_out", ...PAST_STATUSES]);
 const REVIEW_TYPES = new Set(["fuel.drop", "gps.overspeed", "wb.overload", "wb.tare_mismatch", "anpr.check", "anpr.failed"]);
 
 function actionLabel(s: SignalRow): string {
@@ -164,7 +162,7 @@ export function OverviewPage() {
       if (!p?.isDriver) continue;
       const c = p.category === "employee" ? slot.fixed : slot.contract;
       c[1]++;
-      if (PRESENT_STATUSES.has(a.status)) c[0]++;
+      if (isPresent(a)) c[0]++;
     }
     const rate = ([n, of]: [number, number]) => (of ? Math.round((n / of) * 100) : null);
     return trend.days.map((d) => {

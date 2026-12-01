@@ -46,6 +46,15 @@ export const ATT_STATUS_ORDER: readonly AttendanceStatus[] = [
 export const TODAY_STATUSES: ReadonlySet<AttendanceStatus> = new Set(["checked_in", "checked_out", "yet_to_check_in"]);
 export const PAST_STATUSES: ReadonlySet<AttendanceStatus> = new Set(["present", "missed_check_in", "missed_check_out"]);
 
+/**
+ * Present on a day: on site at some point. Today: checked in or out. A past day: any punch, so a
+ * full day or a missed punch (someone who punched only out was still there). The one definition for
+ * the Attendance and Drivers panels and the Overview.
+ */
+export function isPresent(r: AttendanceRecord): boolean {
+  return r.status === "checked_in" || r.status === "checked_out" || PAST_STATUSES.has(r.status);
+}
+
 export const CATEGORY_LABEL: Record<PersonCategory, string> = { employee: "Employee", third_party: "Third Party" };
 
 export type ExceptionKind = "missed_check_in" | "missed_check_out" | "device_offline";
@@ -148,7 +157,6 @@ export interface Split {
 export function attendanceKpis(records: readonly AttendanceRecord[], people: readonly { id: string; category: PersonCategory }[]): AttendanceKpis {
   const c = countStatuses(records);
   const own = people.filter((p) => p.category === "employee").length;
-  const isPresent = (r: AttendanceRecord) => r.status === "checked_in" || r.status === "checked_out" || r.status === "present" || r.status === "missed_check_out";
   const present = records.filter(isPresent).length;
   const pctOf = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0);
   const contractIds = new Set(people.filter((p) => p.category === "third_party").map((p) => p.id));

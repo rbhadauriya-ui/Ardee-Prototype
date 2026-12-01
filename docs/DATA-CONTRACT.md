@@ -95,7 +95,7 @@ The trends cover the date range when it spans 7 days or more; otherwise (Today, 
 | Chart | Computed from |
 |---|---|
 | Vehicle status · right now | Donut of the fleet: moving / stopped / idle / offline (GPS-fitted) and No GPS (not fitted + vendor). Adds up to Total Fleet. |
-| Fleet attendance trend | Per day, % present of scheduled for fixed and for contractual drivers. Present on a past day = `present`, `missed_check_in` or `missed_check_out` (the Attendance page's `PAST_STATUSES`). Today's point equals the row 2 cards. |
+| Fleet attendance trend | Per day, % present of scheduled for fixed and for contractual drivers. Present = `isPresent()` in `pages/attendance/attendance-meta.ts`, the same function as the Attendance and Drivers panels: today checked in / out, a past day a full day or a missed punch. Today's point equals the row 2 cards. |
 | Fuel trend | Per day, `consumedL` of `useFuelDays()` for fuel-sensor vehicles; today's bar is lighter (so far). Today's bar equals Fuel Consumed when the range is today. |
 
 Hubs (7) are no longer a card; they are the rows of the "Sites / hubs" table on the same page.

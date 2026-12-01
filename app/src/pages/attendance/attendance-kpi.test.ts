@@ -58,6 +58,14 @@ describe("attendance KPI panel numbers", () => {
     expect(p.byStatus.present + p.byStatus.missed_check_in + p.byStatus.missed_check_out + p.byStatus.absent).toBe(p.rostered);
   });
 
+  it("present = every day someone was on site: today in / out; past days a full day or a missed punch", () => {
+    const past = data.attendance.filter((r) => r.dayStart < data.todayStart && r.dayStart >= data.todayStart - 7 * 86_400_000);
+    const p = attendanceKpis(past, people);
+    expect(p.byStatus.missed_check_in).toBeGreaterThan(0);
+    expect(p.present).toBe(p.byStatus.present + p.byStatus.missed_check_in + p.byStatus.missed_check_out);
+    expect(k.present).toBe(k.byStatus.checked_in + k.byStatus.checked_out);
+  });
+
   it("status grid: today's items, or past days' items, then absent, leave, weekly off, exceptions", () => {
     expect(kpiStatusItems(k, { today: true, past: false }).map((i) => i.key)).toEqual(["checked_in", "checked_out", "yet_to_check_in", "absent", "leave", "weekly_off", "exceptions"]);
     expect(kpiStatusItems(k, { today: false, past: true }).map((i) => i.key)).toEqual(["present", "missed_check_out", "missed_check_in", "absent", "leave", "weekly_off", "exceptions"]);

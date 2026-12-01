@@ -82,7 +82,7 @@ export function AttendanceKpiPanel({
           </div>
           <Split own={own} contract={contract} a={k.rosteredSplit.own} b={k.rosteredSplit.contract} />
         </Box>
-        <Box label="Present" info="Turned up: in, out, full day or missed check-out. % = present ÷ rostered.">
+        <Box label="Present" info="Turned up: in, out, full day or a missed punch. % = present ÷ rostered.">
           <Big className="text-status-success">{fmtNum(k.present)}</Big>
           <Split own={own} contract={contract} a={k.presentSplit.own} b={k.presentSplit.contract} pctA={k.ownUtilisationPct} pctB={k.contractUtilisationPct} />
         </Box>
