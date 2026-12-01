@@ -42,9 +42,12 @@ export interface Bunk {
 
 export const BARREL_L = 200;
 
-/** "Unit 2 fuel tank" / "Unit 4 fuel barrels". */
-export function storeName(siteName: string, storage: FuelStorage): string {
-  return storage === "barrels" ? `${siteName} fuel barrels` : `${siteName} fuel tank`;
+/**
+ * "Unit 2 fuel storage": the same name the fuel module gives a refuel there, so one place has one
+ * name on every screen. Whether it is a tank or barrels is shown beside it (storageLabel).
+ */
+export function storeName(siteName: string): string {
+  return `${siteName} fuel storage`;
 }
 
 /** Barrels in a barrel store (to the nearest barrel, matching the litres shown), or undefined for a tank. */
@@ -218,7 +221,7 @@ export function buildInventory(vehicles: readonly Vehicle[], trips: readonly Tri
     return {
       id: `${storage === "barrels" ? "BRL" : "BNK"}-${s.name.replace(/\D/g, "")}`,
       siteId: s.id,
-      name: storeName(s.name, storage),
+      name: storeName(s.name),
       storage,
       barrelL: storage === "barrels" ? BARREL_L : undefined,
       capacityL: BUNK_CAPACITY[s.id]!,

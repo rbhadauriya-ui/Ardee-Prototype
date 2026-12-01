@@ -13,7 +13,7 @@ describe("fuel inventory", () => {
     expect(inv.bunks.map((b) => b.siteId)).toEqual(["unit-1", "unit-2", "unit-3", "unit-4", "unit-5", "unit-6"]);
     expect(inv.bunks.filter((b) => b.storage === "barrels").map((b) => b.siteId)).toEqual(["unit-4", "unit-6"]);
     for (const b of inv.bunks.filter((x) => x.storage === "barrels")) {
-      expect(b.name).toBe(`${getSite(b.siteId).name} fuel barrels`);
+      expect(b.name).toBe(`${getSite(b.siteId).name} fuel storage`);
       expect(b.capacityL % (b.barrelL ?? BARREL_L)).toBe(0);
     }
   });

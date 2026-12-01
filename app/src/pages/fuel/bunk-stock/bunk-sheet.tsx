@@ -174,7 +174,7 @@ export function SettingsForm({ view }: { view: BunkView }) {
   const save = () => {
     if (invalid || !changed) return;
     useInventoryEdits.getState().editBunk(view.id, { capacityL: Math.round(cap), reorderPct: Math.round(pct), storage, barrelL: barrels ? barrelL : undefined });
-    toast.success(`${storeName(getSite(view.siteId).name, storage)} settings saved`, { description: "Sample data: saved in this browser until Reset demo data." });
+    toast.success(`${storeName(getSite(view.siteId).name)} settings saved`, { description: "Sample data: saved in this browser until Reset demo data." });
   };
 
   return (

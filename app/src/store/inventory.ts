@@ -217,7 +217,7 @@ const mergeMaintenance = memoLast(
         const e = bunkEdits[b.id];
         if (!e) return b;
         const merged = { ...b, ...e };
-        return { ...merged, name: storeName(getSite(b.siteId).name, merged.storage) };
+        return { ...merged, name: storeName(getSite(b.siteId).name) };
       }),
       ...bookOf(inv.categories, inv.parts, inv.openingParts, inv.partMoves, o),
     };
