@@ -513,34 +513,16 @@ function KpiRow({ title, note, className, children }: { title: string; note: str
       </div>
       <div className={cn("grid grid-cols-2 gap-3", className)}>
         {Children.map(children, (card) =>
-          isValidElement<{ sub?: ReactNode }>(card) && typeof card.props.sub === "string" ? cloneElement(card, { sub: <Highlighted text={card.props.sub} /> }) : card,
+          isValidElement<{ sub?: ReactNode }>(card) && card.props.sub ? cloneElement(card, { sub: <Highlighted>{card.props.sub}</Highlighted> }) : card,
         )}
       </div>
     </section>
   );
 }
 
-/**
- * The figures in a card's sub line ("38", "80%", "1,001 L", "2.92 km/L", "2 days"), in one colour across the
- * Overview, so they stand out from the words around them. Units must follow a space and end the word, so
- * "3 low fuel" doesn't take the "l" of "low".
- */
-const FIGURE_RE = /(\d[\d,]*(?:\.\d+)?(?:%|\s(?:km\/L|km|L|t|days?|h|min)(?![A-Za-z]))?)/;
-
-function Highlighted({ text }: { text: string }) {
-  return (
-    <>
-      {text.split(FIGURE_RE).map((part, i) =>
-        i % 2 === 1 ? (
-          <span key={i} className="text-primary font-semibold">
-            {part}
-          </span>
-        ) : (
-          part
-        ),
-      )}
-    </>
-  );
+/** A KPI card's whole sub line, in one colour across the Overview, so it stands out from the card's grey text. */
+function Highlighted({ children }: { children: ReactNode }) {
+  return <span className="text-primary font-medium">{children}</span>;
 }
 
 /** "100 / 109": present out of scheduled. */
