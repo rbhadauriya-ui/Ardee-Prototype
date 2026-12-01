@@ -195,8 +195,8 @@ export const DEFAULT_PARTS: Part[] = [
   { id: "p-headlamp", partNo: "ELC-H4-24", name: "Headlamp bulb H4 24V", categoryId: "cat-electrical", unit: "pcs", unitCost: 240, fits: ALL, minStock: 6, reorderQty: 20 },
   { id: "p-wiper", partNo: "ELC-WPR-1", name: "Wiper blade", categoryId: "cat-electrical", unit: "pcs", unitCost: 380, fits: ALL, minStock: 4, reorderQty: 12 },
   { id: "p-fuse-kit", partNo: "ELC-FUS-K", name: "Fuse and relay kit", categoryId: "cat-electrical", unit: "set", unitCost: 520, fits: ALL, minStock: 2, reorderQty: 6 },
-  { id: "p-sd-card", partNo: "TEL-SD-128", name: "Dash camera SD card 128 GB", categoryId: "cat-telematics", unit: "pcs", unitCost: 1_100, fits: ALL, minStock: 2, reorderQty: 6 },
-  { id: "p-cam-harness", partNo: "TEL-HRN-1", name: "Dash camera power harness", categoryId: "cat-telematics", unit: "pcs", unitCost: 850, fits: ALL, minStock: 1, reorderQty: 4 },
+  { id: "p-gps-sim", partNo: "TEL-SIM-4G", name: "GPS tracker 4G SIM (1-year data)", categoryId: "cat-telematics", unit: "pcs", unitCost: 1_100, fits: ALL, minStock: 2, reorderQty: 6 },
+  { id: "p-gps-harness", partNo: "TEL-HRN-1", name: "GPS tracker power harness", categoryId: "cat-telematics", unit: "pcs", unitCost: 850, fits: ALL, minStock: 1, reorderQty: 4 },
   { id: "p-fuel-probe", partNo: "TEL-FSP-1", name: "Fuel sensor probe", categoryId: "cat-telematics", unit: "pcs", unitCost: 7_500, fits: ALL, minStock: 1, reorderQty: 2 },
 ];
 
@@ -410,7 +410,7 @@ function buildPartMoves(parts: readonly Part[], vehicles: readonly Vehicle[], tr
       else if (roll < 0.037) issue(v, "p-coolant", int(r, 4, 10), at, r, "Coolant top-up");
       else if (roll < 0.04) issue(v, HEAVY.includes(v.category) || v.category === "Crane" ? "p-batt-150" : "p-batt-80", 1, at, r, "Battery failed");
       else if (roll < 0.043) issue(v, "p-fuse-kit", 1, at, r, "Electrical fault");
-      else if (roll < 0.045 && v.dashcamId) issue(v, "p-sd-card", 1, at, r, "Dash camera card error");
+      else if (roll < 0.045 && v.gpsDeviceId) issue(v, "p-gps-sim", 1, at, r, "GPS tracker SIM fault");
       else if (roll < 0.0465 && v.fuelSensorId) issue(v, "p-fuel-probe", 1, at, r, "Fuel sensor probe replaced");
       else if (roll < 0.048 && HEAVY.includes(v.category)) issue(v, "p-clutch-plate", 1, at, r, "Clutch overhaul");
     }

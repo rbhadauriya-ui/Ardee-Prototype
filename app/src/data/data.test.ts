@@ -55,9 +55,9 @@ describe("master data (doc section 7)", () => {
     expect(p.every((x) => /x/.test(x.mobile))).toBe(true);
   });
 
-  it("has the devices: 35 dash cams, 20 fuel sensors, 7 attendance (1 offline), 3 ANPR, 3 indicators", () => {
+  it("has the devices: 35 GPS trackers, 20 fuel sensors, 7 attendance (1 offline), 3 ANPR, 3 indicators", () => {
     const dev = d.master.devices;
-    expect(count(dev, (x) => x.type === "dashcam")).toBe(35);
+    expect(count(dev, (x) => x.type === "gps_tracker")).toBe(35);
     expect(count(dev, (x) => x.type === "fuel_sensor")).toBe(20);
     expect(count(dev, (x) => x.type === "attendance")).toBe(7);
     expect(count(dev, (x) => x.type === "attendance" && x.status === "offline")).toBe(1);

@@ -117,7 +117,7 @@ export function VehicleList() {
         </Pill>
       ),
     },
-    { key: "gps", header: "GPS / dash camera", cell: (r) => <Pill tone={GPS_TONE[r.gps]}>{GPS_LABEL[r.gps]}</Pill> },
+    { key: "gps", header: "GPS tracker", cell: (r) => <Pill tone={GPS_TONE[r.gps]}>{GPS_LABEL[r.gps]}</Pill> },
     { key: "fuel", header: "Fuel sensor", cell: (r) => <Pill tone={FUEL_TONE[r.fuel]}>{FUEL_LABEL[r.fuel]}</Pill> },
     { key: "st", header: "Current status", cell: (r) => <Pill tone={STATUS_TONE[r.v.status]}>{STATUS_LABEL[r.v.status]}</Pill> },
     {
@@ -155,7 +155,7 @@ export function VehicleList() {
       { header: "Vendor", value: (r) => r.vendor?.name ?? "" },
       { header: "Site / hub", value: (r) => getSite(r.v.homeSiteId).name },
       { header: "Device fitment", value: (r) => FITMENT_LABEL[r.v.fitment] },
-      { header: "GPS / dash camera", value: (r) => GPS_LABEL[r.gps] },
+      { header: "GPS tracker", value: (r) => GPS_LABEL[r.gps] },
       { header: "Fuel sensor", value: (r) => FUEL_LABEL[r.fuel].replace(" · ", ", ") },
       { header: "Current status", value: (r) => STATUS_LABEL[r.v.status] },
       { header: "Assigned driver", value: (r) => r.driver?.name ?? "" },
@@ -184,7 +184,7 @@ export function VehicleList() {
       <div className="space-y-4 p-6">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
           <StatCard label="Total fleet" value={rows.length} sub={`${fitted.length} fitted · ${rows.length - fitted.length} without GPS`} active={segment === "all" && status === "all"} onClick={() => tileFilter("all")} />
-          <StatCard label="GPS-fitted" value={fitted.length} tone="info" sub="dash camera installed" active={segment === "fitted" && status === "all"} onClick={() => tileFilter("fitted")} />
+          <StatCard label="GPS-fitted" value={fitted.length} tone="info" sub="GPS tracker installed" active={segment === "fitted" && status === "all"} onClick={() => tileFilter("fitted")} />
           <StatCard label="Ardee, not fitted" value={notFitted.length} sub="no GPS device" active={segment === "not_fitted"} onClick={() => tileFilter("not_fitted")} />
           <StatCard label="Vendor" value={vendor.length} sub="no GPS (not applicable)" active={segment === "vendor"} onClick={() => tileFilter("vendor")} />
           <StatCard label="Online" value={online.length} tone="success" sub={`of ${fitted.length} fitted`} active={status === "online"} onClick={() => tileFilter("fitted", "online")} />

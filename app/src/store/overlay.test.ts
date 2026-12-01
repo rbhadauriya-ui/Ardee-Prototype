@@ -93,7 +93,7 @@ describe("overlay helpers", () => {
   });
 
   it("a deleted vehicle's devices go with it", () => {
-    const fitted = vehicles.find((v) => v.dashcamId && v.fuelSensorId)!;
+    const fitted = vehicles.find((v) => v.gpsDeviceId && v.fuelSensorId)!;
     const kept = devicesWithout(data.master.devices, [fitted.id]);
     expect(kept.some((d) => d.vehicleId === fitted.id)).toBe(false);
     expect(kept.length).toBe(data.master.devices.length - 2);

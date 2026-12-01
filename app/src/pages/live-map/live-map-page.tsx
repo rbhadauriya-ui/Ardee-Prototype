@@ -134,7 +134,7 @@ export function LiveMapPage() {
 
   // ------------------------------------------------------ details data --
   const driver = selected?.v.driverId ? people.find((p) => p.id === selected.v.driverId) : undefined;
-  const dashcam = selected ? devices.find((d) => d.type === "dashcam" && (d.id === selected.v.dashcamId || d.vehicleId === selected.v.id)) : undefined;
+  const gpsDevice = selected ? devices.find((d) => d.type === "gps_tracker" && (d.id === selected.v.gpsDeviceId || d.vehicleId === selected.v.id)) : undefined;
   const fuelSensor = selected?.v.fuelSensorId ? devices.find((d) => d.type === "fuel_sensor" && d.vehicleId === selected.v.id) : undefined;
   let fuelInfo: FuelInfo | undefined;
   if (selected?.v.fuelSensorId) {
@@ -191,7 +191,7 @@ export function LiveMapPage() {
             value={fitment}
             onChange={setFitment}
             options={[
-              { value: "all", label: "GPS dash cam (all)" },
+              { value: "all", label: "All GPS vehicles" },
               { value: "fuel_sensor", label: "GPS + fuel sensor" },
               { value: "no_fuel_sensor", label: "GPS, no fuel sensor" },
             ]}
@@ -282,7 +282,7 @@ export function LiveMapPage() {
                 item={selected}
                 now={nowMs}
                 driver={driver}
-                dashcam={dashcam}
+                gpsDevice={gpsDevice}
                 fuelSensor={fuelSensor}
                 fuel={fuelInfo}
                 timeline={timeline}

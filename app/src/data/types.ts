@@ -26,7 +26,7 @@ export type VehicleCategory = "Truck" | "Trailer" | "Tipper" | "DCM" | "Bolero" 
 
 export type Ownership = "ardee" | "vendor";
 
-/** GPS / dash camera fitment. Vendor vehicles are "not_applicable". */
+/** GPS tracker fitment. Vendor vehicles are "not_applicable". */
 export type Fitment = "fitted" | "not_fitted" | "not_applicable";
 
 /** Doc 5.2 "Current status". */
@@ -44,7 +44,7 @@ export interface Vehicle {
   rental?: "monthly" | "per_trip";
   homeSiteId: SiteId;
   fitment: Fitment;
-  dashcamId?: string;
+  gpsDeviceId?: string;
   fuelSensorId?: string;
   /** Tank size; only vehicles with a fuel sensor have one. */
   tankL?: number;
@@ -86,7 +86,7 @@ export interface Person {
   vehicleId?: string;
 }
 
-export type DeviceType = "dashcam" | "fuel_sensor" | "attendance" | "anpr_camera" | "weighbridge";
+export type DeviceType = "gps_tracker" | "fuel_sensor" | "attendance" | "anpr_camera" | "weighbridge";
 
 export interface Device {
   id: string;

@@ -52,7 +52,7 @@ const FUEL_EVENT: Record<FuelEvent["type"], { label: string; tone: "success" | "
   low_fuel: { label: "Low fuel", tone: "warning" },
 };
 
-const DEVICE_NAME: Partial<Record<Device["type"], string>> = { dashcam: "GPS dash camera", fuel_sensor: "Fuel sensor" };
+const DEVICE_NAME: Partial<Record<Device["type"], string>> = { gps_tracker: "GPS tracker", fuel_sensor: "Fuel sensor" };
 
 /** Doc 5.2 vehicle detail: summary, devices, location, trips, distance, fuel, signals, weighbridge. */
 export function VehicleDetail() {
@@ -85,7 +85,7 @@ export function VehicleDetail() {
   const distance = rangeTrips.reduce((s, t) => s + kmSoFar(t, nowMs), 0);
   const completedTrips = rangeTrips.filter((t) => t.status === "completed").length;
 
-  const position = vehicle && row?.dashcam ? vehiclePosition(vehicle, ownTrips, nowMs) : undefined;
+  const position = vehicle && row?.gpsDevice ? vehiclePosition(vehicle, ownTrips, nowMs) : undefined;
   const activeTripId = vehicle?.status === "moving" ? position?.trip?.id : undefined;
   const lines: RouteLine[] = useMemo(() => {
     const t = activeTripId ? ownTrips.find((x) => x.id === activeTripId) : undefined;
@@ -225,7 +225,7 @@ export function VehicleDetail() {
           <StatCard label="Fuel events" value={fuelVehicle ? ownFuelEvents.length : "–"} sub={fuelVehicle ? `${fmtL(consumedL)} consumed` : "no fuel sensor"} />
           <StatCard label="Signals" value={ownSignals.length} sub={`${ownSignals.filter((s) => s.status === "open").length} open`} tone={ownSignals.some((s) => s.status === "open") ? "warning" : "neutral"} />
           <StatCard label="Weighments" value={ownWeighments.length} sub={ownWeighments.length ? `${fmtKg(ownWeighments.reduce((s, w) => s + (w.netKg ?? 0), 0))} net` : "none in range"} />
-          <StatCard label="GPS / dash camera" value={<span className="text-base">{GPS_LABEL[row.gps]}</span>} tone={GPS_TONE[row.gps]} sub={row.dashcam ? row.dashcam.id : FITMENT_LABEL[vehicle.fitment]} />
+          <StatCard label="GPS tracker" value={<span className="text-base">{GPS_LABEL[row.gps]}</span>} tone={GPS_TONE[row.gps]} sub={row.gpsDevice ? row.gpsDevice.id : FITMENT_LABEL[vehicle.fitment]} />
         </div>
 
         <div className="grid gap-4 xl:grid-cols-3">
@@ -258,10 +258,10 @@ export function VehicleDetail() {
           <Section title="Devices">
             <div className="space-y-3 text-sm">
               <DeviceLine
-                name="GPS / dash camera"
-                device={row.dashcam}
+                name="GPS tracker"
+                device={row.gpsDevice}
                 state={<Pill tone={GPS_TONE[row.gps]}>{GPS_LABEL[row.gps]}</Pill>}
-                fallback={vehicle.fitment === "not_applicable" ? "Vendor vehicle: no Ardee device fitted." : vehicle.fitment === "not_fitted" ? "No GPS dash camera fitted." : "Fitted, but it hasn't reported yet."}
+                fallback={vehicle.fitment === "not_applicable" ? "Vendor vehicle: no Ardee device fitted." : vehicle.fitment === "not_fitted" ? "No GPS tracker fitted." : "Fitted, but it hasn't reported yet."}
                 lastSeen={(d) => (d.lastSeenMinAgo < 3 ? "just now" : fmtAgo(generatedAt - d.lastSeenMinAgo * 60_000, nowMs))}
               />
               <DeviceLine
@@ -296,7 +296,7 @@ export function VehicleDetail() {
               <div className="text-muted-foreground flex h-full min-h-[200px] flex-col items-center justify-center gap-2 rounded-md border border-dashed p-4 text-center text-sm">
                 <MapPinOff className="size-6" aria-hidden />
                 {vehicle.fitment === "fitted" ? (
-                  <p>No GPS position yet: the dash camera hasn't reported.</p>
+                  <p>No GPS position yet: the GPS tracker hasn't reported.</p>
                 ) : (
                   <p>{isVendor ? "Vendor vehicle without GPS" : "No GPS device fitted"}, so there is no live location.</p>
                 )}
@@ -319,7 +319,7 @@ export function VehicleDetail() {
           }
         >
           {vehicle.fitment !== "fitted" ? (
-            <p className="text-muted-foreground text-sm">Trips are recorded from the GPS dash camera, so there are none for a vehicle without GPS.</p>
+            <p className="text-muted-foreground text-sm">Trips are recorded from the GPS tracker, so there are none for a vehicle without GPS.</p>
           ) : (
             <SimpleTable columns={tripColumns} rows={rangeTrips} rowKey={(t) => t.id} onRowClick={(t) => navigate(`/trips?trip=${t.id}`)} empty="No trips in this date range." pageSize={10} dense />
           )}

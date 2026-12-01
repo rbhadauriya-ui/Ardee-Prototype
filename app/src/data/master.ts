@@ -142,7 +142,7 @@ function specFor(category: VehicleCategory, r: Rng): Spec {
 function buildVehicles(): Vehicle[] {
   const r = rng("ardee:master:vehicles");
   const out: Vehicle[] = [];
-  let dc = 0;
+  let gps = 0;
   let fs = 0;
   for (const [plate, category, model, site, status, offlineForMin] of ARDEE_FITTED) {
     const spec = specFor(category, r);
@@ -155,7 +155,7 @@ function buildVehicles(): Vehicle[] {
       ownership: "ardee",
       homeSiteId: site,
       fitment: "fitted",
-      dashcamId: `DC-${String(++dc).padStart(3, "0")}`,
+      gpsDeviceId: `GPS-${String(++gps).padStart(3, "0")}`,
       fuelSensorId: hasSensor ? `FS-${String(++fs).padStart(3, "0")}` : undefined,
       tankL: hasSensor ? spec.tankL : undefined,
       tareKg: spec.tareKg,
@@ -376,11 +376,11 @@ function buildDevices(vehicles: readonly Vehicle[]): Device[] {
   for (const v of vehicles) {
     const offline = v.status === "offline";
     const lastSeenMinAgo = offline ? (v.offlineForMin ?? 60) : 0;
-    if (v.dashcamId) {
+    if (v.gpsDeviceId) {
       devices.push({
-        id: v.dashcamId,
-        type: "dashcam",
-        model: "4G GPS dash camera",
+        id: v.gpsDeviceId,
+        type: "gps_tracker",
+        model: "4G GPS tracker",
         siteId: v.homeSiteId,
         vehicleId: v.id,
         status: offline ? "offline" : "online",

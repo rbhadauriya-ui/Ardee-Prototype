@@ -45,7 +45,7 @@ export function VehiclePanel({
   item,
   now,
   driver,
-  dashcam,
+  gpsDevice,
   fuelSensor,
   fuel,
   timeline,
@@ -56,7 +56,7 @@ export function VehiclePanel({
   item: LiveVehicle;
   now: number;
   driver?: Person;
-  dashcam?: Device;
+  gpsDevice?: Device;
   fuelSensor?: Device;
   fuel?: FuelInfo;
   timeline: PlaybackTimeline;
@@ -128,8 +128,8 @@ export function VehiclePanel({
             <span className="text-muted-foreground text-xs">No fuel sensor</span>
           )}
         </Row>
-        <Row label="GPS / dash cam">
-          <DeviceState device={dashcam} label="Dash cam" />
+        <Row label="GPS tracker">
+          <DeviceState device={gpsDevice} label="GPS tracker" />
         </Row>
         {fuelSensor && (
           <Row label="Fuel sensor">

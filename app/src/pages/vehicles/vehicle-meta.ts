@@ -47,18 +47,18 @@ export interface VehicleRow {
   v: Vehicle;
   vendor?: Vendor;
   driver?: Person;
-  dashcam?: Device;
+  gpsDevice?: Device;
   fuelSensor?: Device;
   gps: GpsState;
   fuel: FuelSensorState;
   segment: Exclude<Segment, "all">;
 }
 
-export function gpsState(v: Vehicle, dashcam: Device | undefined): GpsState {
+export function gpsState(v: Vehicle, gpsDevice: Device | undefined): GpsState {
   if (v.fitment === "not_applicable") return "not_applicable";
   if (v.fitment === "not_fitted") return "not_fitted";
-  if (!dashcam) return "awaiting";
-  return dashcam.status;
+  if (!gpsDevice) return "awaiting";
+  return gpsDevice.status;
 }
 
 export function buildRows(vehicles: readonly Vehicle[], devices: readonly Device[], vendors: readonly Vendor[], people: readonly Person[]): VehicleRow[] {
@@ -66,15 +66,15 @@ export function buildRows(vehicles: readonly Vehicle[], devices: readonly Device
   const vendorById = new Map(vendors.map((v) => [v.id, v]));
   const personById = new Map(people.map((p) => [p.id, p]));
   return vehicles.map((v) => {
-    const dashcam = v.dashcamId ? byId.get(v.dashcamId) : undefined;
+    const gpsDevice = v.gpsDeviceId ? byId.get(v.gpsDeviceId) : undefined;
     const fuelSensor = v.fuelSensorId ? byId.get(v.fuelSensorId) : undefined;
     return {
       v,
       vendor: v.vendorId ? vendorById.get(v.vendorId) : undefined,
       driver: v.driverId ? personById.get(v.driverId) : undefined,
-      dashcam,
+      gpsDevice,
       fuelSensor,
-      gps: gpsState(v, dashcam),
+      gps: gpsState(v, gpsDevice),
       fuel: fuelSensor ? fuelSensor.status : "not_installed",
       segment: segmentOf(v),
     };

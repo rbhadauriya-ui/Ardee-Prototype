@@ -36,7 +36,7 @@ import { StockSettingsTab } from "./stock-settings";
 type Tab = "sites" | "vehicles" | "people" | "devices" | "vendors" | "stock" | "thresholds" | "settings" | "demo";
 
 const DEVICE_LABEL: Record<Device["type"], string> = {
-  dashcam: "GPS dash camera",
+  gps_tracker: "GPS tracker",
   fuel_sensor: "Fuel sensor",
   attendance: "Attendance device",
   anpr_camera: "ANPR camera",
@@ -165,7 +165,7 @@ function VehiclesTab() {
           { key: "o", header: "Ownership", cell: (v) => (v.ownership === "ardee" ? "Ardee-owned" : `Vendor · ${v.rental === "monthly" ? "monthly" : "per trip"}`) },
           { key: "vn", header: "Vendor", cell: (v) => <span className="text-xs">{vendors.find((x) => x.id === v.vendorId)?.name ?? "–"}</span> },
           { key: "s", header: "Site", cell: (v) => getSite(v.homeSiteId).name },
-          { key: "f", header: "GPS / dash camera", cell: (v) => FITMENT[v.fitment] },
+          { key: "f", header: "GPS tracker", cell: (v) => FITMENT[v.fitment] },
           { key: "fs", header: "Fuel sensor", cell: (v) => (v.fuelSensorId ? "Installed" : "–") },
           { key: "t", header: "Tare", numeric: true, cell: (v) => fmtKg(v.tareKg) },
           { key: "cap", header: "Capacity", numeric: true, cell: (v) => (v.capacityKg ? fmtKg(v.capacityKg) : "–") },
@@ -272,7 +272,7 @@ function DevicesTab() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        {(["all", "dashcam", "fuel_sensor", "attendance", "anpr_camera", "weighbridge"] as const).map((t) => (
+        {(["all", "gps_tracker", "fuel_sensor", "attendance", "anpr_camera", "weighbridge"] as const).map((t) => (
           <Button key={t} size="sm" variant={type === t ? "secondary" : "outline"} onClick={() => setType(t)}>
             {t === "all" ? `All (${devices.length})` : `${DEVICE_LABEL[t]} (${devices.filter((d) => d.type === t).length})`}
           </Button>

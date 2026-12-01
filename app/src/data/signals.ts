@@ -111,12 +111,12 @@ export function deriveSignals(inp: SignalInputs): Signal[] {
 
   // ----------------------------------------------------------------- gps
   for (const dev of inp.devices) {
-    if (dev.type !== "dashcam" || dev.status !== "offline" || !dev.vehicleId) continue;
+    if (dev.type !== "gps_tracker" || dev.status !== "offline" || !dev.vehicleId) continue;
     const since = generatedAt - dev.lastSeenMinAgo * MINUTE;
     out.push({
       id: `gps.device_offline:${dev.id}`, category: "gps", type: "gps.device_offline", title: "GPS device offline", time: since, siteId: dev.siteId, severity: "high",
       subject: { kind: "vehicle", id: dev.vehicleId, label: vLabel(dev.vehicleId) }, link: `/vehicles/${dev.vehicleId}`,
-      detail: `Dash camera ${dev.id} has not reported for ${duration(dev.lastSeenMinAgo)} (last at ${dt(since)}).`,
+      detail: `GPS tracker ${dev.id} has not reported for ${duration(dev.lastSeenMinAgo)} (last at ${dt(since)}).`,
       baseStatus: "open",
     });
   }

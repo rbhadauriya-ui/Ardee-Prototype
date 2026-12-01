@@ -148,7 +148,7 @@ function VehicleForm({ vehicle, defaultSite, onDone, onCancel }: { vehicle?: Veh
       status: fitment === "fitted" ? "offline" : "no_gps",
     };
     addVehicle(v);
-    toast.success(`${formatPlate(id)} added`, { description: fitment === "fitted" ? "Its GPS dash camera shows offline until it first reports." : "Listed without GPS." });
+    toast.success(`${formatPlate(id)} added`, { description: fitment === "fitted" ? "Its GPS tracker shows offline until it first reports." : "Listed without GPS." });
     onDone(id);
   };
 
@@ -191,7 +191,7 @@ function VehicleForm({ vehicle, defaultSite, onDone, onCancel }: { vehicle?: Veh
           />
         </Field>
         {ownership === "ardee" ? (
-          <Field label="GPS / dash camera">
+          <Field label="GPS tracker">
             <Pick
               value={vehicle ? (vehicle.fitment === "fitted" ? "fitted" : "not_fitted") : fitted}
               disabled={Boolean(vehicle)}

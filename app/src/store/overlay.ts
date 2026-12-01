@@ -31,7 +31,7 @@ export function tripsWithout(trips: readonly Trip[], deletedVehicles: readonly s
   return trips.filter((t) => !goneV.has(t.vehicleId) && !goneT.has(t.id));
 }
 
-/** Devices without those fitted to deleted vehicles (dash cameras, fuel sensors). */
+/** Devices without those fitted to deleted vehicles (GPS trackers, fuel sensors). */
 export function devicesWithout(devices: readonly Device[], deletedVehicles: readonly string[]): Device[] {
   if (deletedVehicles.length === 0) return devices as Device[];
   const gone = new Set(deletedVehicles);
