@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { InfoTip } from "@/components/common/info-tip";
 import type { Tone } from "@/components/common/stat-card";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { fmtNum } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AttendanceKpis, KpiItem, KpiKey } from "./attendance-meta";
@@ -62,7 +62,7 @@ export function AttendanceKpiPanel({
       </div>
 
       <div className="grid gap-2 sm:grid-cols-3">
-        <Box label="Total" info={`Total = Rostered + On leave + Weekly off${unit === "people" ? "" : ` (in ${unit}: one per person per day)`}. Absent and exceptions are part of Rostered, so they aren't added again. ${own} = Ardee employees; ${contract} = third-party (contract or vendor) staff.`} active={active === "all"} onClick={onAll}>
+        <Box label="Total" info="Rostered + on leave + weekly off." active={active === "all"} onClick={onAll}>
           <div className="flex items-baseline gap-2">
             <Big>{fmtNum(k.total)}</Big>
             {unit !== "people" && <span className="text-muted-foreground text-xs">{unit} · {fmtNum(k.people)} people</span>}
@@ -71,7 +71,7 @@ export function AttendanceKpiPanel({
         </Box>
         <Box
           label="Rostered"
-          info={`Expected to work: everyone except those on leave or their weekly off. % of ${unit === "people" ? "workforce" : unit} = rostered ÷ total.${unit === "people" ? "" : " Over several days, each person-day counts once."}`}
+          info="Expected to work (not on leave or weekly off)."
           onClick={onAll}
         >
           <div className="flex items-baseline gap-2">
@@ -82,7 +82,7 @@ export function AttendanceKpiPanel({
           </div>
           <Split own={own} contract={contract} a={k.rosteredSplit.own} b={k.rosteredSplit.contract} />
         </Box>
-        <Box label="Present" info={`Everyone who turned up: checked in + checked out + full days + missed check-outs. The % next to ${own} and ${contract} is utilisation: how many of that group's rostered staff are present.`}>
+        <Box label="Present" info="Turned up: in, out, full day or missed check-out. % = present ÷ rostered.">
           <Big className="text-status-success">{fmtNum(k.present)}</Big>
           <Split own={own} contract={contract} a={k.presentSplit.own} b={k.presentSplit.contract} pctA={k.ownUtilisationPct} pctB={k.contractUtilisationPct} />
         </Box>
@@ -90,14 +90,13 @@ export function AttendanceKpiPanel({
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
         {items.map((it) => (
-          <button key={it.key} type="button" onClick={() => onPick(it.key)} aria-pressed={active === it.key} className={tile(active === it.key, true)} title={it.caption || undefined}>
-            <div className="text-muted-foreground flex items-center justify-between gap-1 text-xs font-medium">
-              <span className="truncate">{it.label}</span>
-              <InfoTip text={it.info} />
-            </div>
-            <div className={cn("text-xl leading-tight font-bold tabular-nums", VALUE_TONE[it.tone])}>{fmtNum(it.value)}</div>
-            {it.caption && <div className="text-muted-foreground truncate text-[11px]">{it.caption}</div>}
-          </button>
+          <Hint key={it.key} text={it.info}>
+            <button type="button" onClick={() => onPick(it.key)} aria-pressed={active === it.key} className={tile(active === it.key, true)}>
+              <div className="text-muted-foreground truncate text-xs font-medium">{it.label}</div>
+              <div className={cn("text-xl leading-tight font-bold tabular-nums", VALUE_TONE[it.tone])}>{fmtNum(it.value)}</div>
+              {it.caption && <div className="text-muted-foreground truncate text-[11px]">{it.caption}</div>}
+            </button>
+          </Hint>
         ))}
       </div>
     </section>
@@ -111,7 +110,7 @@ function Big({ children, className }: { children: ReactNode; className?: string 
 /** Own / contractual line; with percentages it reads as utilisation ("of rostered here"). */
 function Split({ own, contract, a, b, pctA, pctB }: { own: string; contract: string; a: number; b: number; pctA?: number; pctB?: number }) {
   return (
-    <div className="mt-1 flex flex-wrap gap-x-3 text-xs tabular-nums" title={pctA !== undefined ? "Present, and the share of the rostered own / contract staff who are here" : undefined}>
+    <div className="mt-1 flex flex-wrap gap-x-3 text-xs tabular-nums">
       <span>
         <span className="text-status-info font-semibold">{own}</span> {fmtNum(a)}
         {pctA !== undefined && <span className="text-muted-foreground"> · {pctA}%</span>}
@@ -127,18 +126,31 @@ function Split({ own, contract, a, b, pctA, pctB }: { own: string; contract: str
 function Box({ label, info, children, onClick, active }: { label: string; info: string; children: ReactNode; onClick?: () => void; active?: boolean }) {
   const body = (
     <>
-      <div className="text-muted-foreground flex items-center justify-between gap-1 text-xs font-medium">
-        <span>{label}</span>
-        <InfoTip text={info} />
-      </div>
+      <div className="text-muted-foreground text-xs font-medium">{label}</div>
       {children}
     </>
   );
-  return onClick ? (
-    <button type="button" className={tile(active, true)} onClick={onClick}>
-      {body}
-    </button>
-  ) : (
-    <div className={tile(active, false)}>{body}</div>
+  return (
+    <Hint text={info}>
+      {onClick ? (
+        <button type="button" className={tile(active, true)} onClick={onClick}>
+          {body}
+        </button>
+      ) : (
+        <div className={tile(active, false)}>{body}</div>
+      )}
+    </Hint>
+  );
+}
+
+/** The box's one-line definition, shown on hover (or keyboard focus). */
+function Hint({ text, children }: { text: string; children: ReactNode }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent side="top" className="max-w-60 text-xs">
+        {text}
+      </TooltipContent>
+    </Tooltip>
   );
 }

@@ -186,22 +186,22 @@ export interface KpiItem {
   value: number;
   caption: string;
   tone: Tone;
-  /** What the number means (shown on the "i"). */
+  /** What the number means (shown on hover). */
   info: string;
 }
 
-/** Definitions shown on each status box's "i". */
+/** One-line definitions, shown when hovering a status box. */
 export const KPI_INFO: Record<KpiKey, string> = {
-  checked_in: "Punched in at the hub's attendance device and not punched out yet: on site now.",
-  "checked_out": "Punched in and out today: their shift is done.",
-  "yet_to_check_in": "Rostered for today but no punch yet (their shift may not have started).",
-  "present": "Past days where they punched in and out (a full day). Part of the Present total above.",
-  "missed_check_out": "Punched in but no punch out was recorded that day. Counted as present.",
-  "missed_check_in": "Punched out but no punch in was recorded that day.",
-  "absent": "Rostered, the shift is over, and there was no punch at all. Split into own and contract staff.",
-  "leave": "On approved leave. Not counted as rostered.",
-  "weekly_off": "Their weekly day off. Not counted as rostered.",
-  "exceptions": "Records to check: a missed check-in, a missed check-out, or punches held on an offline attendance device (pending sync).",
+  checked_in: "On site now: punched in, not out.",
+  checked_out: "Punched in and out today.",
+  yet_to_check_in: "Rostered, no punch yet today.",
+  present: "Punched in and out (past days).",
+  missed_check_out: "Punched in, no punch out.",
+  missed_check_in: "Punched out, no punch in.",
+  absent: "Rostered, shift over, no punch.",
+  leave: "On approved leave.",
+  weekly_off: "Weekly day off.",
+  exceptions: "Missed punch or pending sync.",
 };
 
 /**
