@@ -1,3 +1,4 @@
+import { startOfDay } from "date-fns";
 import { SITES, getSite, type SiteId } from "@/config/sites";
 import type { FuelData } from "./fuel";
 import { chance, float, int, pick, rng, type Rng } from "./random";
@@ -660,7 +661,9 @@ export function stockStatus(qty: number, minStock: number): StockStatus {
  * Inventory signals: a fuel store below its reorder level, a part below its
  * minimum at a hub (both ongoing: shown until resolved), and each fuel issue
  * where the store's meter gave noticeably more than the vehicle's sensor saw
- * ("Variance — review needed"; not a confirmed loss).
+ * ("Variance — review needed"; not a confirmed loss). A variance is an alert
+ * like the others in data/signals.ts: open if it happened today or yesterday,
+ * otherwise closed in the daily review.
  */
 export function deriveInventorySignals(
   bunks: readonly Bunk[],
@@ -673,6 +676,7 @@ export function deriveInventorySignals(
   now: number,
 ): Signal[] {
   const out: Signal[] = [];
+  const recentFrom = startOfDay(now).getTime() - DAY;
   for (const b of bunkViews(bunks, openingFuel, fuelMoves, now)) {
     if (b.status === "ok") continue;
     const last = [...fuelMoves].reverse().find((m) => m.bunkId === b.id && m.time <= now);
@@ -702,9 +706,9 @@ export function deriveInventorySignals(
       siteId: bunk.siteId,
       severity: "medium",
       subject: { kind: "vehicle", id: m.vehicleId!, label: plateLabel(m.vehicleId!) },
-      detail: `${bunk.name} dispensed ${m.litres} L; the vehicle's fuel sensor saw ${m.sensorL} L go in (${issueVariance(m)} L more). Check the meter and the refuel register.`,
+      detail: `${bunk.name} dispensed ${m.litres} L; the vehicle's fuel sensor saw ${m.sensorL} L go in (${issueVariance(m)} L more). Check the meter and the fuel register.`,
       link: "/fuel-energy?tab=bunks",
-      baseStatus: "open",
+      baseStatus: m.time >= recentFrom ? "open" : "resolved",
     });
   }
   out.push(...lowStockSignals("inv.part_low", parts, openingParts, partMoves, "/workshop", now));

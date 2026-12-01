@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { startOfDay } from "date-fns";
 import { SITES, getSite } from "@/config/sites";
 import { buildDataset } from "./dataset";
 import { BARREL_L, bunkStockAt, bunkViews, buildInventory, deriveInventorySignals, deriveOpsInventorySignals, isVarianceFlag, partStock, stockKey, stockStatus } from "./inventory";
@@ -116,6 +117,14 @@ describe("parts inventory", () => {
       expect(s.link).toBe("/fuel-energy?tab=bunks");
     }
     for (const s of sig.filter((x) => x.type === "inv.variance")) expect(s.link).toBe("/fuel-energy?tab=bunks");
+  });
+
+  it("fuel variances follow the alert rule: open today or yesterday, closed in the daily review before that", () => {
+    const sig = deriveInventorySignals(inv.bunks, inv.openingFuel, inv.fuelMoves, inv.parts, inv.openingParts, inv.partMoves, (id) => id, now);
+    const recentFrom = startOfDay(now).getTime() - 86_400_000;
+    const variances = sig.filter((x) => x.type === "inv.variance");
+    expect(variances.some((s) => s.time < recentFrom)).toBe(true);
+    for (const s of variances) expect(s.baseStatus).toBe(s.time >= recentFrom ? "open" : "resolved");
     const parts = sig.filter((x) => x.type === "inv.part_low");
     for (const s of parts) expect(s.link).toBe("/workshop");
     expect(sig.some((s) => s.link?.includes("tab=fuel") || s.link?.includes("tab=parts"))).toBe(false);
