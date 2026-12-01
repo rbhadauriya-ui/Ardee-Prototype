@@ -165,7 +165,7 @@ export function SettingsForm({ view }: { view: BunkView }) {
       : cap < view.stockL
         ? `Capacity can't be below the current stock (${fmtL(view.stockL)}).`
         : barrels && !barrelError && cap % barrelL !== 0
-          ? `A barrel store holds whole barrels: capacity must be a multiple of ${fmtNum(barrelL)} L.`
+          ? `Fuel barrels hold whole barrels: capacity must be a multiple of ${fmtNum(barrelL)} L.`
           : undefined;
   const pctError = reorder.trim() === "" || !Number.isFinite(pct) || pct < 5 || pct > 60 ? "Reorder level must be 5–60%." : undefined;
   const changed = cap !== view.capacityL || pct !== view.reorderPct || storage !== view.storage || (barrels && barrelL !== (view.barrelL ?? BARREL_L));

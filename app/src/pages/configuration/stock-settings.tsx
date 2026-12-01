@@ -27,11 +27,11 @@ export function StockSettingsTab() {
     <div className="space-y-8">
       <section className="space-y-3">
         <div>
-          <h3 className="text-sm font-bold">Fuel stores</h3>
+          <h3 className="text-sm font-bold">Fuel storage</h3>
           <p className="text-muted-foreground text-xs">
-            Diesel at the hubs: a tank (bunk) or a barrel store. Unit 7 refuels at an outside pump. Stock and deliveries are on{" "}
+            Diesel at the hubs: a fuel tank or fuel barrels. Unit 7 refuels at an outside pump. Stock and deliveries are on{" "}
             <Link className="underline underline-offset-2" to="/fuel-energy?tab=bunks">
-              Fuel &amp; Energy → Bunk stock
+              Fuel &amp; Energy → Fuel storage
             </Link>
             .{!canEdit && " Only Management can change these settings."}
           </p>

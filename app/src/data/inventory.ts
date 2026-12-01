@@ -42,9 +42,9 @@ export interface Bunk {
 
 export const BARREL_L = 200;
 
-/** "Unit 2 site bunk" / "Unit 4 barrel store". */
+/** "Unit 2 fuel tank" / "Unit 4 fuel barrels". */
 export function storeName(siteName: string, storage: FuelStorage): string {
-  return storage === "barrels" ? `${siteName} barrel store` : `${siteName} site bunk`;
+  return storage === "barrels" ? `${siteName} fuel barrels` : `${siteName} fuel tank`;
 }
 
 /** Barrels in a barrel store (to the nearest barrel, matching the litres shown), or undefined for a tank. */
@@ -677,7 +677,7 @@ export function deriveInventorySignals(
       id: `inv.bunk_reorder:${b.id}`,
       category: "inventory",
       type: "inv.bunk_reorder",
-      title: b.status === "critical" ? "Fuel store critically low" : "Fuel store below reorder level",
+      title: b.status === "critical" ? "Fuel storage critically low" : "Fuel storage below reorder level",
       time: last?.time ?? now,
       siteId: b.siteId,
       severity: b.status === "critical" ? "critical" : "high",

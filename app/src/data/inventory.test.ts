@@ -13,7 +13,7 @@ describe("fuel inventory", () => {
     expect(inv.bunks.map((b) => b.siteId)).toEqual(["unit-1", "unit-2", "unit-3", "unit-4", "unit-5", "unit-6"]);
     expect(inv.bunks.filter((b) => b.storage === "barrels").map((b) => b.siteId)).toEqual(["unit-4", "unit-6"]);
     for (const b of inv.bunks.filter((x) => x.storage === "barrels")) {
-      expect(b.name).toBe(`${getSite(b.siteId).name} barrel store`);
+      expect(b.name).toBe(`${getSite(b.siteId).name} fuel barrels`);
       expect(b.capacityL % (b.barrelL ?? BARREL_L)).toBe(0);
     }
   });
@@ -112,7 +112,7 @@ describe("parts inventory", () => {
   it("signals link to Bunk stock and Workshop Stores, and call a low bunk a fuel store", () => {
     const sig = deriveInventorySignals(inv.bunks, inv.openingFuel, inv.fuelMoves, inv.parts, inv.openingParts, inv.partMoves, (id) => id, now);
     for (const s of sig.filter((x) => x.type === "inv.bunk_reorder")) {
-      expect(["Fuel store below reorder level", "Fuel store critically low"]).toContain(s.title);
+      expect(["Fuel storage below reorder level", "Fuel storage critically low"]).toContain(s.title);
       expect(s.link).toBe("/fuel-energy?tab=bunks");
     }
     for (const s of sig.filter((x) => x.type === "inv.variance")) expect(s.link).toBe("/fuel-energy?tab=bunks");

@@ -259,7 +259,7 @@ export function FuelPage() {
       <PageHeader
         page="fuel-energy"
         actions={
-          // Bunk stock has its own ledger CSV.
+          // Fuel storage has its own ledger CSV.
           tab === "bunks" ? undefined : (
             <Button variant="outline" size="sm" onClick={exportCsv}>
               <Download className="size-4" aria-hidden /> Export CSV
@@ -290,7 +290,7 @@ export function FuelPage() {
               <TabsTrigger value="vehicles">Vehicles</TabsTrigger>
               <TabsTrigger value="events">Events ({scopedEvents.length})</TabsTrigger>
               <TabsTrigger value="consumption">Consumption</TabsTrigger>
-              <TabsTrigger value="bunks">Bunk stock</TabsTrigger>
+              <TabsTrigger value="bunks">Fuel storage</TabsTrigger>
             </TabsList>
             <FilterBar>
               {tab === "events" && (

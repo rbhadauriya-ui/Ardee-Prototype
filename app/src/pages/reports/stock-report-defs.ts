@@ -19,8 +19,8 @@ const STATUS = { ok: "OK", low: "Low", out: "Out of stock" } as const;
 
 const bunkLedger: ReportDef<{ m: FuelMove; inv: InventoryView }> = {
   id: "bunk-stock",
-  title: "Bunk Stock Ledger",
-  description: "Diesel received into and issued from the fuel stores (tanks and barrels), with meter vs sensor variance.",
+  title: "Fuel Storage Ledger",
+  description: "Diesel received into and issued from fuel storage (tanks and barrels), with meter vs sensor variance.",
   visible: (role) => canAccess(role, "fuel-energy"),
   rows: (ctx) => {
     const inv = ctx.inventory!;

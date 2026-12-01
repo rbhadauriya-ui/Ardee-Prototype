@@ -295,7 +295,7 @@ export function BunkStockTab() {
       kind !== "all" ? `Type: ${kind === "receipt" ? "Receipts" : "Issues"}` : "",
       search.trim() ? `Search: ${search.trim()}` : "",
     ].filter(Boolean);
-    downloadCsv(csvName("bunk-stock-ledger"), toCsv(cols, ledger, [`Fuel & Energy · Bunk stock ledger · ${siteText} · ${rangeText}${filters.length ? ` · ${filters.join(" · ")}` : ""}`]));
+    downloadCsv(csvName("fuel-storage-ledger"), toCsv(cols, ledger, [`Fuel & Energy · Fuel storage ledger · ${siteText} · ${rangeText}${filters.length ? ` · ${filters.join(" · ")}` : ""}`]));
   };
 
   const bunkOptions = [{ value: "all", label: "All stores" }, ...bunks.map((b) => ({ value: b.id, label: b.name }))];
@@ -402,7 +402,7 @@ export function BunkStockTab() {
           />
           {noBunkNote}
           <p className="text-muted-foreground text-xs">
-            Each store is a tank (site bunk) or a barrel store of drums; stock and capacity are in litres, with full barrels shown for barrel stores. Average daily issue is over the last 7 days; days
+            Each store is a fuel tank or fuel barrels (drums); stock and capacity are in litres, with full barrels shown for barrel stores. Average daily issue is over the last 7 days; days
             of cover = stock ÷ that rate. Click a store for its stock chart and ledger.
           </p>
         </TabsContent>
@@ -411,7 +411,7 @@ export function BunkStockTab() {
           <SimpleTable columns={ledgerColumns} rows={ledger} rowKey={(m) => m.id} onRowClick={(m) => setOpenBunk(m.bunkId)} empty="No deliveries or refuels for these filters." />
           {noBunkNote}
           <p className="text-muted-foreground text-xs">
-            Litres. Deliveries to a barrel store are whole barrels. Issues are what the store&apos;s meter dispensed; sensor litres are what the vehicle&apos;s fuel sensor saw go in. Balance is the
+            Litres. Deliveries to fuel barrels are whole barrels. Issues are what the store&apos;s meter dispensed; sensor litres are what the vehicle&apos;s fuel sensor saw go in. Balance is the
             store&apos;s stock after the entry.
           </p>
         </TabsContent>
