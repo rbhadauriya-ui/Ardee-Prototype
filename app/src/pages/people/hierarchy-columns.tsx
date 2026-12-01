@@ -193,10 +193,16 @@ function NodeCard({
   const openSoon = () => (clear(), (timer.current = window.setTimeout(() => setOpen(true), 350)));
   const closeSoon = () => (clear(), (timer.current = window.setTimeout(() => setOpen(false), 200)));
   useEffect(() => clear, []);
+  // A click on the card itself is not "outside": without this the hover-opened
+  // popup is dismissed on pointer-down and the click can't keep it open.
+  const anchor = useRef<HTMLDivElement>(null);
+  const keepIfOnCard = (e: { target: EventTarget | null; preventDefault: () => void }) => {
+    if (e.target instanceof Node && anchor.current?.contains(e.target)) e.preventDefault();
+  };
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverAnchor asChild>
-        <div className="flex items-center gap-2" data-selected={selected}>
+        <div ref={anchor} className="flex items-center gap-2" data-selected={selected}>
           <button
             type="button"
             onMouseEnter={openSoon}
@@ -259,6 +265,7 @@ function NodeCard({
         sideOffset={12}
         className="w-80"
         onOpenAutoFocus={(e) => e.preventDefault()}
+        onInteractOutside={keepIfOnCard}
         onMouseEnter={clear}
         onMouseLeave={closeSoon}
         data-testid="profile-popup"
