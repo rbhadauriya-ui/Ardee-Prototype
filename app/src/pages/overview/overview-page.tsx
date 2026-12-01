@@ -520,9 +520,23 @@ function KpiRow({ title, note, className, children }: { title: string; note: str
   );
 }
 
-/** A KPI card's whole sub line, in one colour across the Overview, so it stands out from the card's grey text. */
+/** Colours for the parts of a sub line, in turn: "38 Ardee" blue, "12 vendor" copper, a third part teal, then blue again. */
+const SUB_PART_COLOURS = ["text-kpi-sub-1", "text-kpi-sub-2", "text-kpi-sub-3"] as const;
+
+/** A KPI card's sub line, each " · " part in its own colour, the same order on every card. */
 function Highlighted({ children }: { children: ReactNode }) {
-  return <span className="text-primary font-medium">{children}</span>;
+  if (typeof children !== "string") return <span className={cn(SUB_PART_COLOURS[0], "font-medium")}>{children}</span>;
+  const parts = children.split(" · ");
+  return (
+    <>
+      {parts.map((part, i) => (
+        <span key={i}>
+          {i > 0 && <span className="text-muted-foreground"> · </span>}
+          <span className={cn(SUB_PART_COLOURS[i % SUB_PART_COLOURS.length], "font-medium")}>{part}</span>
+        </span>
+      ))}
+    </>
+  );
 }
 
 /** "100 / 109": present out of scheduled. */
