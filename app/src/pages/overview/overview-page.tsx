@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { Children, cloneElement, isValidElement, useMemo, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { addDays, startOfDay, subDays } from "date-fns";
 import { ArrowRight, CalendarCheck, Droplet, Fuel, Gauge, Handshake, Navigation, Pause, Route, Scale, Truck, UserCheck, Wifi, WifiOff } from "lucide-react";
@@ -511,8 +511,35 @@ function KpiRow({ title, note, className, children }: { title: string; note: str
         <h2 className="text-sm font-semibold">{title}</h2>
         <span className="text-muted-foreground text-xs">{note}</span>
       </div>
-      <div className={cn("grid grid-cols-2 gap-3", className)}>{children}</div>
+      <div className={cn("grid grid-cols-2 gap-3", className)}>
+        {Children.map(children, (card) =>
+          isValidElement<{ sub?: ReactNode }>(card) && typeof card.props.sub === "string" ? cloneElement(card, { sub: <Highlighted text={card.props.sub} /> }) : card,
+        )}
+      </div>
     </section>
+  );
+}
+
+/**
+ * The figures in a card's sub line ("38", "80%", "1,001 L", "2.92 km/L", "2 days"), in one colour across the
+ * Overview, so they stand out from the words around them. Units must follow a space and end the word, so
+ * "3 low fuel" doesn't take the "l" of "low".
+ */
+const FIGURE_RE = /(\d[\d,]*(?:\.\d+)?(?:%|\s(?:km\/L|km|L|t|days?|h|min)(?![A-Za-z]))?)/;
+
+function Highlighted({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(FIGURE_RE).map((part, i) =>
+        i % 2 === 1 ? (
+          <span key={i} className="text-primary font-semibold">
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </>
   );
 }
 
