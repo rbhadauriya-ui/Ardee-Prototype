@@ -41,7 +41,8 @@ export function StatCard({
     </>
   );
   const cls = cn(
-    "bg-card rounded-lg border px-4 py-3 text-left shadow-xs",
+    // flex-col: a button centres its content vertically, which misaligns cards in a row when one has a longer sub line.
+    "bg-card flex flex-col rounded-lg border px-4 py-3 text-left shadow-xs",
     onClick && "hover:border-ring/60 cursor-pointer transition-colors",
     active && "border-ring ring-ring/30 ring-2",
   );

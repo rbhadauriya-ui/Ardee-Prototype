@@ -4,18 +4,18 @@ import { ROLES, canAccess, effectiveSite, getRole, siteAfterRoleChange } from ".
 import { SITES } from "./sites";
 
 describe("navigation", () => {
-  it("has the doc's 12 items in the doc's order, plus Inventory before Reports", () => {
+  it("has the 13 items in the order Ardee asked for (2026-12-01)", () => {
     expect(NAV_ITEMS.map((n) => n.label)).toEqual([
       "Overview",
       "Live Map",
       "Vehicles",
       "Drivers",
       "Trips",
+      "Fuel & Energy",
+      "Signals",
+      "Weighbridge",
       "Hubs",
       "Attendance",
-      "Signals",
-      "Fuel & Energy",
-      "Weighbridge",
       "Inventory",
       "Reports",
       "Configuration",

@@ -56,18 +56,49 @@ TS 12 UE 0199 and TS 09 UC 5336 are kept off today's generated weighments. That 
 
 ### Definitions for the Overview cards (requirements 4.2)
 
+The cards sit in three rows, each with a heading that says which time it covers (2026-11-30):
+
+**Row 1: Fleet · Right now**
+
 | Card | Computed from |
 |---|---|
-| Vehicles Online | `useVehicles()` with `fitment === "fitted"` and `status !== "offline"`, in the site filter |
-| Vehicles Offline | Fitted vehicles with `status === "offline"` |
-| Moving / Stopped | `status === "moving"`; `status` is `"stopped"` or `"idle"` |
-| Total Fleet | All vehicles, split by `fitment` |
-| Trips | `useTrips()` with `start` in the range; split by `status` |
+| Total Fleet | All vehicles in the site filter; sub line splits `ownership` (Ardee / vendor) |
+| Vehicles Online | `useVehicles()` with `fitment === "fitted"` and `status !== "offline"`; sub line: of the GPS-fitted, with % |
+| Moving | `status === "moving"` |
+| Stopped | `status` is `"stopped"` or `"idle"`; sub line splits them (idle = engine on) |
+| Vehicles Offline | Fitted vehicles with `status === "offline"`; sub line: the longest, from `offlineForMin` + time since `generatedAt` |
+
+**Row 2: Fleet Attendance · Today** (drivers only; value = present / scheduled)
+
+| Card | Computed from |
+|---|---|
+| Fixed Drivers | Today's `useAttendance()` records of people with `isDriver` and `category === "employee"`. Present = `checked_in` + `checked_out`; scheduled = `isRostered` (not leave, not weekly off). Present + yet to check in + absent = scheduled. |
+| Contractual Drivers | The same, for drivers with `category === "third_party"` |
+| Total Attendance | Fixed Drivers + Contractual Drivers, field by field |
+
+Everyone's attendance (employees and third-party staff too) stays on the Attendance page and in the "Sites / hubs" table.
+
+**Row 3: Trips, fuel & weighbridge · the date range**
+
+| Card | Computed from |
+|---|---|
+| Trips | `useTrips()` with `start` in the range: completed + in progress. Cancelled aren't counted, as on the Trips page ("Trips run"). |
 | Distance Travelled | Sum of `kmSoFar(trip, now)` over the same trips. It must equal the Trips page total. |
-| Hubs | `SITES` (7) |
-| Attendance | Today's `useAttendance()` records: checked in / checked out / yet to check in |
-| Fuel Alerts | `useSignals()` with `type` in `fuel.refuel`, `fuel.drop`, `fuel.low`, `status === "open"`, time in range: the requirements' "open fuel drain/drop, refuelling and low-fuel alerts" (12 today). Sensor health (`fuel.sensor_offline`) and `fuel.abnormal` aren't counted; show sensors offline on their own line. |
-| Weighbridge | `useWeighbridge().weighments` with `first.time` in range |
+| Fuel Consumed | `useFuelDays()` for fuel-sensor vehicles, whole days from `startOfDay(range.from)`: the Fuel & Energy page's "Consumed" card. Sub line: km / L from the same days. |
+| Fuel Alerts | `useSignals()` with `type` in `fuel.refuel`, `fuel.drop`, `fuel.low`, `status === "open"`, time in range: the requirements' "open fuel drain/drop, refuelling and low-fuel alerts" (12 today). Litres come from the matching fuel events. Sensor health (`fuel.sensor_offline`) and `fuel.abnormal` aren't counted; sensors offline are shown in the sub line. |
+| Weighbridge Transactions | `useWeighbridge().weighments` with `first.time` in range. Value = material out (net) / transactions: the net tonnes of completed `outward` tickets, then the ticket count (42 today). Sub line: completed / open and the net tonnes in (completed `inward`). Tonnes match the Weighbridge page's "Material out / in (net)" cards. |
+
+**Row 4: charts** (`src/pages/overview/overview-charts.tsx`)
+
+The trends cover the date range when it spans 7 days or more; otherwise (Today, Yesterday) the last 14 days up to today.
+
+| Chart | Computed from |
+|---|---|
+| Vehicle status · right now | Donut of the fleet: moving / stopped / idle / offline (GPS-fitted) and No GPS (not fitted + vendor). Adds up to Total Fleet. |
+| Fleet attendance trend | Per day, % present of scheduled for fixed and for contractual drivers. Present on a past day = `present`, `missed_check_in` or `missed_check_out` (the Attendance page's `PAST_STATUSES`). Today's point equals the row 2 cards. |
+| Fuel trend | Per day, `consumedL` of `useFuelDays()` for fuel-sensor vehicles; today's bar is lighter (so far). Today's bar equals Fuel Consumed when the range is today. |
+
+Hubs (7) are no longer a card; they are the rows of the "Sites / hubs" table on the same page.
 
 Filter with `inRange(t, range)` and `inSite(siteId, site)` from `selectors.ts`, and `range` / `site` from `useFilters()`.
 

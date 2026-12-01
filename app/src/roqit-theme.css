@@ -33,6 +33,9 @@
   --color-chart-5: var(--chart-5);
   --color-chart-accent: var(--chart-accent);
   --color-chart-accent-soft: var(--chart-accent-soft);
+  --color-kpi-sub-1: var(--kpi-sub-1);
+  --color-kpi-sub-2: var(--kpi-sub-2);
+  --color-kpi-sub-3: var(--kpi-sub-3);
   --color-status-neutral: var(--status-neutral);
   --color-status-neutral-soft: var(--status-neutral-soft);
   --color-status-info: var(--status-info);
@@ -252,6 +255,12 @@
      scales must never cross: idling is a data category, not a severity. */
   --chart-accent: oklch(0.62 0.12 62);
   --chart-accent-soft: oklch(0.96 0.05 62);
+  /* Overview KPI sub lines (Ardee prototype): the parts between " · " take these in turn.
+     Blue / copper / teal: >= 5:1 on white for small text, and apart under the colour-blind
+     checks. Decoration only, not a status: green, amber and red stay with --status-*. */
+  --kpi-sub-1: oklch(0.48 0.17 264);
+  --kpi-sub-2: oklch(0.52 0.13 55);
+  --kpi-sub-3: oklch(0.52 0.105 190);
   --status-neutral: oklch(0.46 0.014 262);
   --status-neutral-soft: oklch(0.955 0.004 262);
   /* Info: a distinct cyan-leaning blue (not identical to primary) so an
@@ -371,6 +380,9 @@
      token exists and why it stays out of CHART_COLORS. */
   --chart-accent: oklch(0.76 0.12 64);
   --chart-accent-soft: oklch(0.34 0.06 62);
+  --kpi-sub-1: oklch(0.76 0.12 264);
+  --kpi-sub-2: oklch(0.78 0.11 60);
+  --kpi-sub-3: oklch(0.78 0.09 190);
   --status-neutral: oklch(0.76 0.014 262);
   --status-neutral-soft: oklch(0.31 0.008 262);
   --status-info: oklch(0.72 0.13 250);
