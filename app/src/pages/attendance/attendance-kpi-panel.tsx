@@ -24,8 +24,10 @@ const short = (l: string) => l.replace(/\s*\(.*\)$/, "");
 /**
  * The attendance KPI panel (Attendance and Drivers pages): total with the
  * own / contractual split, rostered and present (each split, with how many of
- * the rostered own and contract staff are here), then the status row. Every
- * number filters the list below it.
+ * the rostered own and contract staff are here), then the status row. Total
+ * shows everyone again and each status box filters the list below it; Rostered
+ * and Present are information boxes, focusable so their definition also shows
+ * on keyboard focus.
  */
 export function AttendanceKpiPanel({
   title,
@@ -69,11 +71,7 @@ export function AttendanceKpiPanel({
           </div>
           <Split own={own} contract={contract} a={k.totalSplit.own} b={k.totalSplit.contract} />
         </Box>
-        <Box
-          label="Rostered"
-          info="Expected to work (not on leave or weekly off)."
-          onClick={onAll}
-        >
+        <Box label="Rostered" info="Expected to work (not on leave or weekly off).">
           <div className="flex items-baseline gap-2">
             <Big>{fmtNum(k.rostered)}</Big>
             <span className="text-muted-foreground text-xs">
@@ -107,17 +105,17 @@ function Big({ children, className }: { children: ReactNode; className?: string 
   return <span className={cn("text-2xl leading-tight font-bold tabular-nums", className)}>{children}</span>;
 }
 
-/** Own / contractual line; with percentages it reads as utilisation ("of rostered here"). */
+/** Own / contractual line; the percentages are present ÷ rostered for each group. Label colours are the Overview's categorical blue / copper, not status colours. */
 function Split({ own, contract, a, b, pctA, pctB }: { own: string; contract: string; a: number; b: number; pctA?: number; pctB?: number }) {
   return (
     <div className="mt-1 flex flex-wrap gap-x-3 text-xs tabular-nums">
       <span>
-        <span className="text-status-info font-semibold">{own}</span> {fmtNum(a)}
-        {pctA !== undefined && <span className="text-muted-foreground"> · {pctA}%</span>}
+        <span className="text-kpi-sub-1 font-semibold">{own}</span> {fmtNum(a)}
+        {pctA !== undefined && <span className="text-muted-foreground"> · {pctA}% present</span>}
       </span>
       <span>
-        <span className="text-status-success font-semibold">{contract}</span> {fmtNum(b)}
-        {pctB !== undefined && <span className="text-muted-foreground"> · {pctB}% utilised</span>}
+        <span className="text-kpi-sub-2 font-semibold">{contract}</span> {fmtNum(b)}
+        {pctB !== undefined && <span className="text-muted-foreground"> · {pctB}% present</span>}
       </span>
     </div>
   );
@@ -137,7 +135,9 @@ function Box({ label, info, children, onClick, active }: { label: string; info: 
           {body}
         </button>
       ) : (
-        <div className={tile(active, false)}>{body}</div>
+        <div tabIndex={0} className={tile(active, false)}>
+          {body}
+        </div>
       )}
     </Hint>
   );

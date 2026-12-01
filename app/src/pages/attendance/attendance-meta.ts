@@ -217,7 +217,7 @@ export const KPI_INFO: Record<KpiKey, string> = {
  * statuses, or both for a range that includes today; then leave, weekly off
  * and exceptions.
  */
-export function kpiStatusItems(k: AttendanceKpis, { today, past }: { today: boolean; past: boolean }): KpiItem[] {
+export function kpiStatusItems(k: AttendanceKpis, { today, past, ownWord = "own" }: { today: boolean; past: boolean; ownWord?: string }): KpiItem[] {
   const items: KpiItem[] = [];
   if (today) {
     items.push({ info: "", key: "checked_in", label: "Checked in", value: k.byStatus.checked_in, caption: "", tone: "info" });
@@ -229,7 +229,7 @@ export function kpiStatusItems(k: AttendanceKpis, { today, past }: { today: bool
     items.push({ info: "", key: "missed_check_out", label: "Missed check-out", value: k.byStatus.missed_check_out, caption: "", tone: "warning" });
     items.push({ info: "", key: "missed_check_in", label: "Missed check-in", value: k.byStatus.missed_check_in, caption: "", tone: "warning" });
   }
-  items.push({ info: "", key: "absent", label: "Absent", value: k.byStatus.absent, caption: `${k.absentSplit.own} own · ${k.absentSplit.contract} contract`, tone: "danger" });
+  items.push({ info: "", key: "absent", label: "Absent", value: k.byStatus.absent, caption: `${k.absentSplit.own} ${ownWord} · ${k.absentSplit.contract} contract`, tone: "danger" });
   items.push({ info: "", key: "leave", label: "On leave", value: k.byStatus.leave, caption: "", tone: "neutral" });
   items.push({ info: "", key: "weekly_off", label: "Weekly off", value: k.byStatus.weekly_off, caption: "", tone: "neutral" });
   const exceptionCaption =

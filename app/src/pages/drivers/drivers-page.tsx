@@ -216,8 +216,8 @@ export function DriversPage() {
           title="Driver attendance"
           subtitle=""
           k={kpis}
-          items={kpiStatusItems(kpis, { today: true, past: false })}
-          ownLabel="Own (Ardee)"
+          items={kpiStatusItems(kpis, { today: true, past: false, ownWord: "fixed" })}
+          ownLabel="Fixed (Ardee)"
           contractLabel="Contractual (vendor)"
           active={status}
           onPick={pickStatus}
