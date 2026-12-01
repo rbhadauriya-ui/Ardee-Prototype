@@ -4,14 +4,16 @@ import { Network } from "lucide-react";
 import { SearchInput } from "@/components/common/filters";
 import { StatCard } from "@/components/common/stat-card";
 import { Button } from "@/components/ui/button";
-import { getSite } from "@/config/sites";
 import { useFilters } from "@/store/filters";
-import { inSite, usePeople } from "@/store/selectors";
+import { hubText } from "./head-office";
 import { HierarchyColumns, initials } from "./hierarchy-columns";
+import { hubInCharges } from "./org-tree";
 import { FieldsButton } from "./person-details";
 import { PersonProfilePage } from "./person-profile";
 import { presenceOf } from "./profile-fields";
 import { usePeopleOrg } from "./use-people-org";
+import { WHOLE_ORG } from "./viewing-as";
+import { ViewingAsPicker } from "./viewing-as-picker";
 
 /**
  * People: who reports to whom, for every role. Opened from the top bar (it is
@@ -36,27 +38,37 @@ export function LegacyProfileRedirect() {
 
 function OrgChart() {
   const { site, siteText, role } = useFilters();
-  const { tree, today } = usePeopleOrg(site);
-  const people = usePeople();
+  const { full, tree, today, viewerId, setViewer, canSeeAll } = usePeopleOrg(site);
   const [params, setParams] = useSearchParams();
   const focusId = params.get("focus") ?? undefined;
   const [q, setQ] = useState("");
 
-  // With one site picked, start at that hub's in-charge.
-  const siteHead = site === "all" ? undefined : tree.root.children.find((n) => n.hubId === site);
-  const start = focusId ?? siteHead?.person?.id;
+  // Start at the viewer; for the whole organisation with one site picked, at that hub's in-charge.
+  const inCharges = hubInCharges(tree);
+  const siteHead = site === "all" ? undefined : inCharges.find((n) => n.inChargeOf === site);
+  const viewerNode = viewerId === WHOLE_ORG ? undefined : tree.byPerson.get(viewerId);
+  const start = (focusId && tree.byPerson.has(focusId) ? focusId : undefined) ?? viewerNode?.id ?? siteHead?.id;
 
-  const inScope = people.filter((p) => inSite(p.hubId, site));
-  const presentToday = inScope.filter((p) => presenceOf(today.get(p.id)).present).length;
+  // Tiles count the hub people you can see (head office has no attendance device).
+  const visible = [...tree.byPerson.values()].filter((n) => !n.office).map((n) => n.person!);
+  const presentToday = visible.filter((p) => presenceOf(today.get(p.id)).present).length;
   const matches = useMemo(() => {
     const n = q.trim().toLowerCase();
     if (!n) return [];
-    return inScope.filter((p) => p.name.toLowerCase().includes(n) || p.id.toLowerCase().includes(n) || p.role.toLowerCase().includes(n)).slice(0, 8);
-  }, [q, inScope]);
+    return [...tree.byPerson.values()]
+      .map((x) => x.person!)
+      .filter((p) => p.name.toLowerCase().includes(n) || p.id.toLowerCase().includes(n) || p.role.toLowerCase().includes(n))
+      .slice(0, 8);
+  }, [q, tree]);
   const goTo = (id: string) => {
     setParams({ focus: id }, { replace: true });
     setQ("");
   };
+  const changeViewer = (id: string) => {
+    setViewer(id);
+    setParams({}, { replace: true });
+  };
+  const viewerText = viewerId === WHOLE_ORG ? "Whole organisation" : (full.byPerson.get(viewerId)?.label ?? "Whole organisation");
 
   return (
     <>
@@ -67,20 +79,21 @@ function OrgChart() {
           </h1>
           <p className="text-muted-foreground text-sm">Who reports to whom, who is in today, and each person's profile.</p>
           <p className="text-muted-foreground mt-1 text-xs">
-            Ardee Engineering · {siteText} · Today · {role.label} view
+            Ardee Engineering · {siteText} · Today · {role.label} view · Viewing as {viewerText}
           </p>
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <ViewingAsPicker full={full} viewerId={viewerId} onChange={changeViewer} canSeeAll={canSeeAll} />
           <FieldsButton />
         </div>
       </div>
 
       <div className="space-y-4 p-6">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <StatCard label="People" value={inScope.length} sub={`${inScope.filter((p) => p.category === "employee").length} employees · ${inScope.filter((p) => p.category === "third_party").length} third party`} />
+          <StatCard label="People" value={visible.length} sub={`${visible.filter((p) => p.category === "employee").length} employees · ${visible.filter((p) => p.category === "third_party").length} third party · head office not counted`} />
           <StatCard label="Present today" value={presentToday} tone="success" sub="checked in or checked out" />
-          <StatCard label="Not present" value={inScope.length - presentToday} sub="not in yet, absent, leave or off" />
-          <StatCard label="Hub in-charges" value={site === "all" ? tree.root.children.length : siteHead ? 1 : 0} sub="most senior at each hub" />
+          <StatCard label="Not present" value={visible.length - presentToday} sub="not in yet, absent, leave or off" />
+          <StatCard label="Hub in-charges" value={inCharges.length} sub="most senior at each hub" />
         </div>
 
         <div className="relative flex flex-wrap items-center gap-2">
@@ -99,7 +112,7 @@ function OrgChart() {
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{p.name}</span>
                       <span className="text-muted-foreground block truncate text-xs">
-                        {p.role} · {getSite(p.hubId).name}
+                        {p.role} · {hubText(p).name}
                       </span>
                     </span>
                   </button>
@@ -109,7 +122,13 @@ function OrgChart() {
           )}
         </div>
 
-        <HierarchyColumns key={start ?? "top"} tree={tree} today={today} focusId={start} markFocus={false} />
+        {viewerId !== WHOLE_ORG && !viewerNode && (
+          <p className="text-muted-foreground text-sm">
+            {viewerText} is not at {siteText}: only the head-office part of their reporting line is shown. Pick All Sites to see their whole line.
+          </p>
+        )}
+
+        <HierarchyColumns key={`${viewerId}|${start ?? "top"}`} tree={tree} today={today} focusId={start} markFocus={false} />
       </div>
     </>
   );

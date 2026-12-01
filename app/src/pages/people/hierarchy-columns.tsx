@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Building2, ExternalLink, Users } from "lucide-react";
+import { ExternalLink, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { getSite } from "@/config/sites";
@@ -34,7 +34,7 @@ interface Segment {
 
 /**
  * The reporting tree as columns, one per level (like an HR "Employee tree"):
- * the chain from the company down to the selected person, each level listing
+ * the chain from the Managing Director down to the selected person, each level listing
  * the people at that level, and the selected person's reports on the right.
  * Lines join each parent to all its children; the selected branch is
  * highlighted. Click anyone to select them (and open their branch).
@@ -48,7 +48,7 @@ export function HierarchyColumns({
 }: {
   tree: OrgTree;
   today: ReadonlyMap<string, AttendanceRecord>;
-  /** Person to start at (and to come back to); the company if none. */
+  /** Person to start at (and to come back to); the top of the tree if none. */
   focusId?: string;
   onSelect?: (node: OrgNode) => void;
   /** Tag the focused person "(this profile)" (profile pages only). */
@@ -66,7 +66,7 @@ export function HierarchyColumns({
   }
   const showPresence = useProfileFields((s) => s.fields.presence);
 
-  // Column i lists the children of path[i - 1]; column 0 is the company.
+  // Column i lists the children of path[i - 1]; column 0 is the top (the Managing Director).
   const columns: { items: OrgNode[]; selected?: OrgNode }[] = path.map((n, i) => ({ items: i === 0 ? [tree.root] : path[i - 1].children, selected: n }));
   const last = path[path.length - 1];
   if (last.children.length) columns.push({ items: last.children });
@@ -162,7 +162,7 @@ export function HierarchyColumns({
         </div>
       </div>
       <p className="text-muted-foreground text-xs">
-        Reporting lines are derived for the demo (the sample data has no reporting field): at each hub the most senior employee by role is the in-charge; each department's most senior employee leads it and the rest report to them; Ardee drivers and third-party staff (by company) are grouped under the in-charge. Ardee Engineering's management isn't in the sample data.
+        Reporting lines are derived for the demo (the sample data has no reporting field). Head office is at the top: the Managing Director, with the Director – Operations and four department heads reporting to them (sample people, not counted in headcount or attendance). Each hub's in-charge, its most senior employee by role, reports to the Director – Operations. Under the in-charge, people are grouped by department: each department's most senior employee leads it and the rest report to them (the in-charge's own department reports to the in-charge directly); Ardee drivers sit under Logistics; third-party staff sit under their department (Security, Housekeeping, Labour, Vendor transport), with their company on each card. You see the reporting line of the person you are viewing as.
       </p>
     </div>
   );
@@ -183,7 +183,8 @@ function NodeCard({
   showPresence: boolean;
   onSelect: () => void;
 }) {
-  const presence = node.person ? presenceOf(today) : undefined;
+  // Head office has no hub attendance device: no presence dot.
+  const presence = node.person && node.office !== "HO" ? presenceOf(today) : undefined;
   // Profile popup: opens on hover (after a short delay) or on tap / click,
   // stays open while the pointer is on the card or the popup.
   const [open, setOpen] = useState(false);
@@ -228,7 +229,7 @@ function NodeCard({
               </span>
               <span className="text-muted-foreground block truncate text-xs">
                 {node.sub}
-                {node.kind === "person" && node.hubId && ` · ${getSite(node.hubId).name}`}
+                {node.kind === "person" && (node.office === "HO" ? " · Head office" : node.hubId && ` · ${getSite(node.hubId).name}`)}
               </span>
               {presence && showPresence && <span className="text-muted-foreground block truncate text-[11px]">{presence.label}</span>}
             </span>
@@ -277,10 +278,10 @@ function NodeCard({
 }
 
 function Avatar({ node }: { node: OrgNode }) {
-  if (node.kind === "root")
+  if (node.office === "HO")
     return (
-      <span className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-full">
-        <Building2 className="size-4" aria-hidden />
+      <span className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-full text-xs font-bold" title="Head office">
+        {initials(node.label)}
       </span>
     );
   if (node.kind === "group")

@@ -1,26 +1,28 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Lock, Pencil, Trash2 } from "lucide-react";
 import { Pill } from "@/components/common/badges";
 import { useCanDelete } from "@/components/common/confirm-delete";
 import { PlateText } from "@/components/common/plate";
 import { SimpleTable } from "@/components/common/simple-table";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getSite } from "@/config/sites";
 import { isRostered, wasPresent } from "@/data/attendance";
 import { kmSoFar } from "@/data/trips";
 import type { AttendanceRecord } from "@/data/types";
 import { fmtDate, fmtKm, fmtNum, fmtTime, fmtWhen } from "@/lib/format";
 import { useFilters } from "@/store/filters";
-import { inRange, useAttendance, usePeople, useTrips, useVehicles } from "@/store/selectors";
+import { inRange, useAttendance, useTrips, useVehicles } from "@/store/selectors";
 import { ATT_STATUS_LABEL, ATT_STATUS_TONE, CATEGORY_LABEL, inDayRange, workedHours } from "../attendance/attendance-meta";
 import { DeletePersonDialog } from "../attendance/delete-person-dialog";
 import { HierarchyColumns, initials } from "./hierarchy-columns";
-import { managerOf } from "./org-tree";
+import { hubText, isHeadOffice } from "./head-office";
+import { managerOf, siteTree } from "./org-tree";
 import { directReportsOf, FieldsButton, PersonDetails } from "./person-details";
 import { OFFICIAL_ROLES, presenceOf, useProfileFields } from "./profile-fields";
 import { usePeopleOrg } from "./use-people-org";
+import { WHOLE_ORG } from "./viewing-as";
+import { ViewingAsPicker } from "./viewing-as-picker";
 import { PersonFormDialog } from "../attendance/person-form-dialog";
 
 type Tab = "profile" | "hierarchy" | "attendance";
@@ -36,7 +38,6 @@ export function PersonProfilePage() {
   const official = OFFICIAL_ROLES.includes(role.id);
   const showPresence = useProfileFields((s) => s.fields.presence);
   const nowMs = now.getTime();
-  const people = usePeople();
   const attendance = useAttendance();
   const vehicles = useVehicles();
   const trips = useTrips();
@@ -44,12 +45,16 @@ export function PersonProfilePage() {
   const [deleting, setDeleting] = useState(false);
   const canDelete = useCanDelete();
 
-  const person = people.find((p) => p.id === personId);
+  const { full, visible, today: todayMap, viewerId, setViewer, canSeeAll } = usePeopleOrg();
+  const person = full.byPerson.get(personId)?.person;
+  const headOffice = isHeadOffice(personId);
+  // Only people in the viewer's reporting line (everyone for the whole organisation).
+  const allowed = visible.byPerson.has(personId);
   // The tree follows the site in view; a person from another site is shown within their own hub.
   const { site: siteInView } = useFilters();
-  const scope = siteInView === "all" || !person || person.hubId === siteInView ? siteInView : person.hubId;
-  const { tree, today: todayMap } = usePeopleOrg(scope);
-  const node = tree.byPerson.get(personId);
+  const scope = siteInView === "all" || !person || headOffice || person.hubId === siteInView ? siteInView : person.hubId;
+  const tree = useMemo(() => siteTree(visible, scope), [visible, scope]);
+  const node = visible.byPerson.get(personId);
   const manager = node ? managerOf(node) : undefined;
   const directReports = directReportsOf(node);
 
@@ -69,7 +74,35 @@ export function PersonProfilePage() {
     );
   }
 
-  const site = getSite(person.hubId);
+  const viewerText = viewerId === WHOLE_ORG ? "Whole organisation" : (full.byPerson.get(viewerId)?.label ?? "Whole organisation");
+  const picker = <ViewingAsPicker full={full} viewerId={viewerId} onChange={setViewer} canSeeAll={canSeeAll} />;
+  if (!allowed) {
+    return (
+      <div className="space-y-4 p-6">
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/people" className="text-muted-foreground inline-flex items-center gap-1 text-sm hover:underline">
+            <ArrowLeft className="size-4" /> People
+          </Link>
+          <div className="ml-auto">{picker}</div>
+        </div>
+        <section className="bg-card max-w-xl space-y-2 rounded-lg border p-4" data-testid="not-in-line">
+          <h1 className="flex items-center gap-2 text-base font-bold">
+            <Lock className="size-4" aria-hidden /> Not in your reporting line
+          </h1>
+          <p className="text-sm">
+            You are viewing as <span className="font-semibold">{viewerText}</span>. You can see their managers up to the Managing Director and everyone under them; <span className="font-mono">{personId}</span> is outside that line, so their details are hidden.
+          </p>
+          <p className="text-sm">
+            <Link className="underline underline-offset-2" to="/people">
+              Back to People
+            </Link>
+          </p>
+        </section>
+      </div>
+    );
+  }
+
+  const hub = hubText(person);
   const rostered = recs.filter(isRostered).length;
   const present = recs.filter(wasPresent).length;
 
@@ -89,13 +122,13 @@ export function PersonProfilePage() {
               {CATEGORY_LABEL[person.category]}
             </Pill>
             {person.isDriver && <Pill tone="neutral" dot={false}>Driver</Pill>}
-            {showPresence && <Pill tone={presenceOf(today).tone}>{presenceOf(today).label}</Pill>}
+            {showPresence && !headOffice && <Pill tone={presenceOf(today).tone}>{presenceOf(today).label}</Pill>}
           </h1>
           <p className="text-muted-foreground text-sm">
             {person.role} · {person.department} · {person.company}
           </p>
           <p className="text-muted-foreground mt-1 text-xs">
-            <span className="font-mono">{person.id}</span> · {site.name} · {site.location}
+            <span className="font-mono">{person.id}</span> · {hub.name} · {hub.location}
             {manager?.person && (
               <>
                 {" "}
@@ -107,14 +140,15 @@ export function PersonProfilePage() {
             )}
           </p>
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {picker}
           <FieldsButton />
-          {official && (
+          {official && !headOffice && (
             <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
               <Pencil className="size-4" aria-hidden /> Edit
             </Button>
           )}
-          {canDelete && (
+          {canDelete && !headOffice && (
             <Button variant="outline" size="sm" className="text-status-danger" onClick={() => setDeleting(true)}>
               <Trash2 className="size-4" aria-hidden /> Delete
             </Button>
@@ -129,7 +163,7 @@ export function PersonProfilePage() {
           <TabsList>
             <TabsTrigger value="profile">Profile</TabsTrigger>
             <TabsTrigger value="hierarchy">Reporting tree</TabsTrigger>
-            {(showPresence || official) && <TabsTrigger value="attendance">Attendance ({recs.length})</TabsTrigger>}
+            {(showPresence || official) && !headOffice && <TabsTrigger value="attendance">Attendance ({recs.length})</TabsTrigger>}
           </TabsList>
 
           <TabsContent value="profile" className="mt-4 space-y-5">
@@ -139,7 +173,9 @@ export function PersonProfilePage() {
 
             <div className="grid gap-5 lg:grid-cols-2">
               {showPresence && <Section title="Attendance today">
-                {today ? (
+                {headOffice ? (
+                  <p className="text-muted-foreground text-sm">Head office · no hub attendance device.</p>
+                ) : today ? (
                   <div className="flex flex-wrap items-center gap-3 text-sm">
                     <Pill tone={ATT_STATUS_TONE[today.status]}>{ATT_STATUS_LABEL[today.status]}</Pill>
                     <span className="tabular-nums">
@@ -151,9 +187,9 @@ export function PersonProfilePage() {
                 ) : (
                   <p className="text-muted-foreground text-sm">No record today.</p>
                 )}
-                <p className="text-muted-foreground mt-2 text-xs">
+                {!headOffice && <p className="text-muted-foreground mt-2 text-xs">
                   {rangeText}: present {present} of {rostered} rostered days. From the hub's attendance device, separate from vehicle GPS.
-                </p>
+                </p>}
               </Section>}
               <Section title={person.isDriver ? "Vehicle and trips" : "Vehicle"}>
                 {vehicle ? (
@@ -202,7 +238,7 @@ export function PersonProfilePage() {
             <HierarchyColumns tree={tree} today={todayMap} focusId={person.id} />
           </TabsContent>
 
-          <TabsContent value="attendance" className="mt-4">
+          {!headOffice && <TabsContent value="attendance" className="mt-4">
             <SimpleTable<AttendanceRecord>
               dense
               pageSize={31}
@@ -228,7 +264,7 @@ export function PersonProfilePage() {
                 .
               </p>
             )}
-          </TabsContent>
+          </TabsContent>}
         </Tabs>
       </div>
     </>

@@ -6,12 +6,12 @@ import { PlateText } from "@/components/common/plate";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
-import { getSite } from "@/config/sites";
 import { SHIFT_HOURS } from "@/data/attendance";
 import type { AttendanceRecord, Person } from "@/data/types";
 import { fmtTime } from "@/lib/format";
 import { useFilters } from "@/store/filters";
 import { useVehicles } from "@/store/selectors";
+import { hubText } from "./head-office";
 import { managerOf, type OrgNode } from "./org-tree";
 import { DEFAULT_FIELDS, OFFICIAL_ROLES, PROFILE_FIELDS, presenceOf, useProfileFields, type ProfileField } from "./profile-fields";
 
@@ -30,20 +30,20 @@ export function directReportsOf(node: OrgNode | undefined): OrgNode[] {
 export function PersonDetails({ person, node, today, layout = "list" }: { person: Person; node?: OrgNode; today?: AttendanceRecord; layout?: "list" | "grid" }) {
   const fields = useProfileFields((s) => s.fields);
   const vehicles = useVehicles();
-  const site = getSite(person.hubId);
+  const hub = hubText(person);
   const manager = node ? managerOf(node) : undefined;
   const reports = directReportsOf(node);
   const presence = presenceOf(today);
   const vehicle = person.vehicleId ? vehicles.find((v) => v.id === person.vehicleId) : undefined;
 
   const rows: [ProfileField, string, ReactNode][] = [
-    ["presence", "Today", <Pill key="p" tone={presence.tone}>{presence.label}{today?.pendingSync ? " · pending sync" : ""}</Pill>],
+    ["presence", "Today", hub.hubId ? <Pill key="p" tone={presence.tone}>{presence.label}{today?.pendingSync ? " · pending sync" : ""}</Pill> : "Not tracked (no hub attendance device)"],
     ["times", "Check-in / out", today ? `${today.checkIn !== undefined ? fmtTime(today.checkIn) : "–"} → ${today.checkOut !== undefined ? fmtTime(today.checkOut) : "–"}` : "–"],
     ["id", "Employee / vendor ID", <span key="id" className="font-mono">{person.id}</span>],
     ["category", "Category", person.category === "employee" ? "Employee" : "Third party"],
     ["company", "Company", person.company],
     ["department", "Department", person.department],
-    ["hub", "Hub", <Link key="h" className="underline underline-offset-2" to={`/hubs/${site.id}`}>{site.name} · {site.location}</Link>],
+    ["hub", "Hub", hub.hubId ? <Link key="h" className="underline underline-offset-2" to={`/hubs/${hub.hubId}`}>{hub.name} · {hub.location}</Link> : `${hub.name} · ${hub.location}`],
     ["shift", "Shift", SHIFT_HOURS[person.shift].label],
     ["weeklyOff", "Weekly off", WEEKDAYS[person.weeklyOff]],
     ["reportsTo", "Reports to", manager?.person ? <Link key="m" className="underline underline-offset-2" to={`/people/${manager.person.id}`}>{manager.person.name}</Link> : "Ardee Engineering"],
