@@ -63,7 +63,10 @@ export function AttendanceKpiPanel({
 
       <div className="grid gap-2 sm:grid-cols-3">
         <Box label="Total" info={`Registered at the hubs in view. ${own} = Ardee employees; ${contract} = third-party (contract or vendor) staff.`} active={active === "all"} onClick={onAll}>
-          <Big>{fmtNum(k.people)}</Big>
+          <div className="flex items-baseline gap-2">
+            <Big>{fmtNum(k.people)}</Big>
+            {unit !== "people" && <span className="text-muted-foreground text-xs">people · {fmtNum(k.total)} person-days</span>}
+          </div>
           <Split own={own} contract={contract} a={k.own} b={k.contract} />
         </Box>
         <Box
@@ -79,7 +82,7 @@ export function AttendanceKpiPanel({
           </div>
           <Split own={own} contract={contract} a={k.rosteredSplit.own} b={k.rosteredSplit.contract} />
         </Box>
-        <Box label="Present" info={`Checked in or checked out (past days: punched in, with or without a punch out). The % next to ${own} and ${contract} is utilisation: how many of that group's rostered staff are present.`}>
+        <Box label="Present" info={`Everyone who turned up: checked in + checked out + full days + missed check-outs. The % next to ${own} and ${contract} is utilisation: how many of that group's rostered staff are present.`}>
           <Big className="text-status-success">{fmtNum(k.present)}</Big>
           <Split own={own} contract={contract} a={k.presentSplit.own} b={k.presentSplit.contract} pctA={k.ownUtilisationPct} pctB={k.contractUtilisationPct} />
         </Box>

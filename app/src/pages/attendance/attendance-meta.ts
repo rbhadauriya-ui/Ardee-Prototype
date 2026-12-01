@@ -192,7 +192,7 @@ export const KPI_INFO: Record<KpiKey, string> = {
   checked_in: "Punched in at the hub's attendance device and not punched out yet: on site now.",
   "checked_out": "Punched in and out today: their shift is done.",
   "yet_to_check_in": "Rostered for today but no punch yet (their shift may not have started).",
-  "present": "Punched in and out that day.",
+  "present": "Past days where they punched in and out (a full day). Part of the Present total above.",
   "missed_check_out": "Punched in but no punch out was recorded that day. Counted as present.",
   "missed_check_in": "Punched out but no punch in was recorded that day.",
   "absent": "Rostered, the shift is over, and there was no punch at all. Split into own and contract staff.",
@@ -214,7 +214,7 @@ export function kpiStatusItems(k: AttendanceKpis, { today, past }: { today: bool
     items.push({ info: "", key: "yet_to_check_in", label: "Pending", value: k.byStatus.yet_to_check_in, caption: "", tone: "neutral" });
   }
   if (past) {
-    items.push({ info: "", key: "present", label: "Present", value: k.byStatus.present, caption: "", tone: "success" });
+    items.push({ info: "", key: "present", label: "Full day", value: k.byStatus.present, caption: "", tone: "success" });
     items.push({ info: "", key: "missed_check_out", label: "Missed check-out", value: k.byStatus.missed_check_out, caption: "", tone: "warning" });
     items.push({ info: "", key: "missed_check_in", label: "Missed check-in", value: k.byStatus.missed_check_in, caption: "", tone: "warning" });
   }
