@@ -125,7 +125,8 @@ export interface AttendanceKpis extends StatusCounts {
   exceptions: number;
   rosteredPct: number;
   presentPct: number;
-  /** Own / contractual split of rostered, present and absent. */
+  /** Own / contractual split of the total (all records), rostered, present and absent. */
+  totalSplit: Split;
   rosteredSplit: Split;
   presentSplit: Split;
   absentSplit: Split;
@@ -157,6 +158,7 @@ export function attendanceKpis(records: readonly AttendanceRecord[], people: rea
     for (const r of records) if (keep(r)) contractIds.has(r.personId) ? t++ : o++;
     return { own: o, contract: t };
   };
+  const totalSplit = split(() => true);
   const rosteredSplit = split(isRostered);
   const presentSplit = split(isPresent);
   const absentSplit = split((r) => r.status === "absent");
@@ -169,6 +171,7 @@ export function attendanceKpis(records: readonly AttendanceRecord[], people: rea
     exceptions: c.missedIn + c.missedOut + c.pendingSync,
     rosteredPct: pctOf(c.rostered, c.total),
     presentPct: pctOf(present, c.rostered),
+    totalSplit,
     rosteredSplit,
     presentSplit,
     absentSplit,

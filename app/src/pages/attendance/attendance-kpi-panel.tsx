@@ -62,12 +62,12 @@ export function AttendanceKpiPanel({
       </div>
 
       <div className="grid gap-2 sm:grid-cols-3">
-        <Box label="Total" info={`Registered at the hubs in view. ${own} = Ardee employees; ${contract} = third-party (contract or vendor) staff.`} active={active === "all"} onClick={onAll}>
+        <Box label="Total" info={`Total = Rostered + On leave + Weekly off${unit === "people" ? "" : ` (in ${unit}: one per person per day)`}. Absent and exceptions are part of Rostered, so they aren't added again. ${own} = Ardee employees; ${contract} = third-party (contract or vendor) staff.`} active={active === "all"} onClick={onAll}>
           <div className="flex items-baseline gap-2">
-            <Big>{fmtNum(k.people)}</Big>
-            {unit !== "people" && <span className="text-muted-foreground text-xs">people · {fmtNum(k.total)} person-days</span>}
+            <Big>{fmtNum(k.total)}</Big>
+            {unit !== "people" && <span className="text-muted-foreground text-xs">{unit} · {fmtNum(k.people)} people</span>}
           </div>
-          <Split own={own} contract={contract} a={k.own} b={k.contract} />
+          <Split own={own} contract={contract} a={k.totalSplit.own} b={k.totalSplit.contract} />
         </Box>
         <Box
           label="Rostered"

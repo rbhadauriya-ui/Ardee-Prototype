@@ -23,6 +23,11 @@ describe("attendance KPI panel numbers", () => {
     expect(k.contract).toBe(35);
   });
 
+  it("Total = Rostered + On leave + Weekly off, and its split adds up", () => {
+    expect(k.total).toBe(k.rostered + k.byStatus.leave + k.byStatus.weekly_off);
+    expect(k.totalSplit.own + k.totalSplit.contract).toBe(k.total);
+  });
+
   it("splits add up: rostered, present and absent", () => {
     expect(k.rosteredSplit.own + k.rosteredSplit.contract).toBe(k.rostered);
     expect(k.presentSplit.own + k.presentSplit.contract).toBe(k.present);
