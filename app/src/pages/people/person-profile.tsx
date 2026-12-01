@@ -45,7 +45,7 @@ export function PersonProfilePage() {
   const [deleting, setDeleting] = useState(false);
   const canDelete = useCanDelete();
 
-  const { full, visible, today: todayMap, viewerId, setViewer, canSeeAll } = usePeopleOrg();
+  const { full, visible, today: todayMap, viewerId, setViewer, canSeeAll, allowed: viewerChoices } = usePeopleOrg();
   const person = full.byPerson.get(personId)?.person;
   const headOffice = isHeadOffice(personId);
   // Only people in the viewer's reporting line (everyone for the whole organisation).
@@ -75,7 +75,7 @@ export function PersonProfilePage() {
   }
 
   const viewerText = viewerId === WHOLE_ORG ? "Whole organisation" : (full.byPerson.get(viewerId)?.label ?? "Whole organisation");
-  const picker = <ViewingAsPicker full={full} viewerId={viewerId} onChange={setViewer} canSeeAll={canSeeAll} />;
+  const picker = <ViewingAsPicker allowed={viewerChoices} full={full} viewerId={viewerId} onChange={setViewer} canSeeAll={canSeeAll} />;
   if (!allowed) {
     return (
       <div className="space-y-4 p-6">

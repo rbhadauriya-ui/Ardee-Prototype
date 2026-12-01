@@ -45,10 +45,10 @@ export function defaultViewer(role: RoleId, tree: OrgTree): string {
       return WHOLE_ORG;
     case "plant-manager":
       return nodes.find((n) => n.inChargeOf === "unit-2")?.id ?? WHOLE_ORG;
+    // HR and the fleet look after people at every hub: they start from the head of the hubs.
     case "hr-ops":
-      return "HO-0003";
     case "fleet-manager":
-      return "HO-0004";
+      return "HO-0002";
     case "security": {
       const guards = nodes.filter((n) => n.hubId === "unit-2" && n.person?.category === "third_party" && n.person.department === "Security");
       return guards.sort((a, b) => a.id.localeCompare(b.id))[0]?.id ?? WHOLE_ORG;
@@ -56,15 +56,33 @@ export function defaultViewer(role: RoleId, tree: OrgTree): string {
   }
 }
 
-/** The viewer chosen for a role, if still valid, else the role's default. */
+/**
+ * Whom a role may view as. Management: anyone (undefined = no limit). Every
+ * other role: its default person and anyone below them, so picking someone
+ * can only narrow the view, never widen it (no picking the MD to see all).
+ */
+export function allowedViewers(role: RoleId, tree: OrgTree): Set<string> | undefined {
+  if (WHOLE_ORG_ROLES.includes(role)) return undefined;
+  const start = tree.byPerson.get(defaultViewer(role, tree));
+  const out = new Set<string>();
+  const walk = (n: NonNullable<typeof start>) => {
+    if (n.kind === "person") out.add(n.id);
+    n.children.forEach(walk);
+  };
+  if (start) walk(start);
+  return out;
+}
+
+/** The viewer chosen for a role, if still valid and allowed, else the role's default. */
 export function resolveViewer(role: RoleId, saved: string | undefined, tree: OrgTree): string {
   if (saved === WHOLE_ORG && WHOLE_ORG_ROLES.includes(role)) return WHOLE_ORG;
-  if (saved && saved !== WHOLE_ORG && tree.byPerson.has(saved)) return saved;
+  const allowed = allowedViewers(role, tree);
+  if (saved && saved !== WHOLE_ORG && tree.byPerson.has(saved) && (!allowed || allowed.has(saved))) return saved;
   return defaultViewer(role, tree);
 }
 
 /** The current role's viewer (person id or "all") and a setter. `tree` must be the full tree. */
-export function useViewingAs(tree: OrgTree): { viewerId: string; setViewer: (id: string) => void; canSeeAll: boolean } {
+export function useViewingAs(tree: OrgTree): { viewerId: string; setViewer: (id: string) => void; canSeeAll: boolean; allowed?: Set<string> } {
   const { role } = useFilters();
   const saved = useViewingAsStore((s) => s.byRole[role.id]);
   const setViewerFor = useViewingAsStore((s) => s.setViewer);
@@ -72,5 +90,6 @@ export function useViewingAs(tree: OrgTree): { viewerId: string; setViewer: (id:
     viewerId: resolveViewer(role.id, saved, tree),
     setViewer: (id) => setViewerFor(role.id, id),
     canSeeAll: WHOLE_ORG_ROLES.includes(role.id),
+    allowed: allowedViewers(role.id, tree),
   };
 }

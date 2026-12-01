@@ -348,7 +348,7 @@ export function VehicleDetail() {
                 <span className="text-muted-foreground text-xs">· {fmtL(consumedL)} consumed in range</span>
               </div>
               <SimpleTable columns={fuelColumns} rows={ownFuelEvents} rowKey={(e) => e.id} onRowClick={() => navigate(`/fuel-energy?vehicle=${vehicle.id}`)} empty="No fuel events in this date range." pageSize={10} dense />
-              <p className="text-muted-foreground text-xs">A fuel drop is flagged for review; it is confirmed only after checking with the driver and the bunk register.</p>
+              <p className="text-muted-foreground text-xs">A fuel drop is flagged for review; it is confirmed only after checking with the driver and the fuel register.</p>
             </div>
           ) : (
             <p className="text-muted-foreground text-sm">No fuel sensor on this vehicle, so there is no fuel history.</p>

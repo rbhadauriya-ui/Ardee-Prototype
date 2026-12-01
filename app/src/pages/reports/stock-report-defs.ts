@@ -18,7 +18,7 @@ const inRange = (t: number, r: ReportCtx["range"]) => t >= r.from.getTime() && t
 const STATUS = { ok: "OK", low: "Low", out: "Out of stock" } as const;
 
 const bunkLedger: ReportDef<{ m: FuelMove; inv: InventoryView }> = {
-  id: "bunk-stock",
+  id: "fuel-storage",
   title: "Fuel Storage Ledger",
   description: "Diesel received into and issued from fuel storage (tanks and barrels), with meter vs sensor variance.",
   visible: (role) => canAccess(role, "fuel-energy"),

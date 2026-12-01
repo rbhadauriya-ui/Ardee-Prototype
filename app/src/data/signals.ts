@@ -68,7 +68,7 @@ export function deriveSignals(inp: SignalInputs): Signal[] {
     if (e.type === "refuel") {
       out.push({
         id: `fuel.refuel:${e.id}`, category: "fuel", type: "fuel.refuel", title: "Refuelling detected", time: e.time, siteId: e.siteId, severity: "low", subject, link,
-        detail: `+${e.amountL} L at ${e.location} (${e.beforeL} → ${e.afterL} L). Match it with the bunk register.`,
+        detail: `+${e.amountL} L at ${e.location} (${e.beforeL} → ${e.afterL} L). Match it with the fuel register.`,
         baseStatus: alertStatus(e.time),
       });
     } else if (e.type === "drop") {
@@ -76,7 +76,7 @@ export function deriveSignals(inp: SignalInputs): Signal[] {
       out.push({
         id: `fuel.drop:${e.id}`, category: "fuel", type: "fuel.drop", title: "Fuel drop — review needed", time: e.time, siteId: e.siteId,
         severity: e.amountL >= 40 && night ? "critical" : "high", subject, link,
-        detail: `${e.amountL} L fell in ${e.durationMin} min while parked with the ignition off (${e.beforeL} → ${e.afterL} L), ${e.location}. Not confirmed: check with the driver and the bunk register.`,
+        detail: `${e.amountL} L fell in ${e.durationMin} min while parked with the ignition off (${e.beforeL} → ${e.afterL} L), ${e.location}. Not confirmed: check with the driver and the fuel register.`,
         baseStatus: alertStatus(e.time),
       });
     } else {

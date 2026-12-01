@@ -3,7 +3,7 @@ import { buildMaster } from "@/data/master";
 import type { Person } from "@/data/types";
 import { HEAD_OFFICE, hubText, isHeadOffice } from "./head-office";
 import { buildOrgTree, hubInCharges, managerOf, pathTo, siteTree, visibleTree, type OrgNode } from "./org-tree";
-import { defaultViewer, resolveViewer, WHOLE_ORG } from "./viewing-as";
+import { allowedViewers, defaultViewer, resolveViewer, WHOLE_ORG } from "./viewing-as";
 
 const { people } = buildMaster();
 const tree = buildOrgTree(people);
@@ -200,16 +200,37 @@ describe("what a viewer sees", () => {
   it("starts each role at its default viewer", () => {
     expect(defaultViewer("management", tree)).toBe(WHOLE_ORG);
     expect(defaultViewer("plant-manager", tree)).toBe(inCharges.find((n) => n.inChargeOf === "unit-2")!.id);
-    expect(defaultViewer("hr-ops", tree)).toBe("HO-0003");
-    expect(defaultViewer("fleet-manager", tree)).toBe("HO-0004");
+    // HR and the fleet start from Director – Operations, so they see every hub's people.
+    expect(defaultViewer("hr-ops", tree)).toBe("HO-0002");
+    expect(defaultViewer("fleet-manager", tree)).toBe("HO-0002");
     const guard = node(defaultViewer("security", tree)).person!;
     expect([guard.hubId, guard.department, guard.category]).toEqual(["unit-2", "Security", "third_party"]);
   });
 
   it("offers the whole organisation to Management only", () => {
     expect(resolveViewer("management", WHOLE_ORG, tree)).toBe(WHOLE_ORG);
-    expect(resolveViewer("hr-ops", WHOLE_ORG, tree)).toBe("HO-0003");
-    expect(resolveViewer("hr-ops", "EMP-9999", tree)).toBe("HO-0003");
-    expect(resolveViewer("security", qc.id, tree)).toBe(qc.id);
+    expect(resolveViewer("hr-ops", WHOLE_ORG, tree)).toBe("HO-0002");
+    expect(resolveViewer("hr-ops", "EMP-9999", tree)).toBe("HO-0002");
+  });
+
+  it("lets a non-Management role only narrow its view, never widen it", () => {
+    // Management may view as anyone, the MD included.
+    expect(allowedViewers("management", tree)).toBeUndefined();
+    expect(resolveViewer("management", "HO-0001", tree)).toBe("HO-0001");
+    // Security can't pick the MD, or a QC inspector in another branch: back to its own guard.
+    const guardId = defaultViewer("security", tree);
+    expect(resolveViewer("security", "HO-0001", tree)).toBe(guardId);
+    expect(resolveViewer("security", qc.id, tree)).toBe(guardId);
+    expect([...allowedViewers("security", tree)!]).toEqual([guardId]);
+    // Plant Manager: only Unit 2 (its in-charge and everyone below), never another hub.
+    const pm = allowedViewers("plant-manager", tree)!;
+    expect(pm.has(defaultViewer("plant-manager", tree))).toBe(true);
+    for (const id of pm) expect(node(id).person!.hubId).toBe("unit-2");
+    const unit1 = people.find((p) => p.hubId === "unit-1")!;
+    expect(resolveViewer("plant-manager", unit1.id, tree)).toBe(defaultViewer("plant-manager", tree));
+    // HR can pick anyone at the hubs (below Director – Operations) but not the MD or other HO heads.
+    expect(resolveViewer("hr-ops", qc.id, tree)).toBe(qc.id);
+    expect(resolveViewer("hr-ops", "HO-0001", tree)).toBe("HO-0002");
+    expect(resolveViewer("hr-ops", "HO-0003", tree)).toBe("HO-0002");
   });
 });

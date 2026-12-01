@@ -5,11 +5,11 @@ import { DAY, HOUR, MINUTE, atHour, dayKey, historyDayStarts } from "./time";
 import type { Person, Signal, Trip, Vehicle, VehicleCategory } from "./types";
 
 /*
- * Inventory sample data: diesel at the site bunks, and maintenance spares at
+ * Inventory sample data: diesel in the hubs' fuel storage, and maintenance spares at
  * the hubs, over the same 90 days as everything else.
  *
  * Fuel: what a bunk issues is what vehicles take in. For the 20 vehicles with
- * a fuel sensor these are their own refuels at "Unit N site bunk" (so the
+ * a fuel sensor these are their own refuels at "Unit N fuel storage" (so the
  * Fuel & Energy page and this ledger agree); the other GPS vehicles refuel at
  * the bunk as their trips burn diesel. Tankers top a bunk up when it runs low.
  * Each issue keeps what the bunk's meter dispensed and, where there is a
@@ -258,13 +258,13 @@ function buildFuelMoves(
   nowMs: number,
 ): FuelMove[] {
   const moves: FuelMove[] = [];
-  // Sensor vehicles: their own refuels at the site bunk.
+  // Sensor vehicles: their own refuels at the hub's fuel storage.
   for (const f of fuel.byVehicle.values()) {
     const v = vehicles.find((x) => x.id === f.vehicleId);
     const bunk = v ? bunkBySite.get(v.homeSiteId) : undefined;
     if (!v || !bunk) continue;
     for (const rf of f.refuels) {
-      if (rf.t < start || rf.t > nowMs || rf.location !== `${getSite(v.homeSiteId).name} site bunk`) continue;
+      if (rf.t < start || rf.t > nowMs || rf.location !== `${getSite(v.homeSiteId).name} fuel storage`) continue;
       const r = rng(`ardee:inv:meter:${v.id}:${rf.t}`);
       const sensorL = Math.round((rf.afterL - rf.beforeL) * 10) / 10;
       // The meter reads a hair off; now and then noticeably more than went in (to review).

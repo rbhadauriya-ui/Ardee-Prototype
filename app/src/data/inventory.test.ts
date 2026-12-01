@@ -25,7 +25,7 @@ describe("fuel inventory", () => {
     }
   });
 
-  it("issues the sensor vehicles' own refuels at their site bunk, litre for litre (give or take the meter)", () => {
+  it("issues the sensor vehicles' own refuels at their hub's fuel storage, litre for litre (give or take the meter)", () => {
     for (const m of inv.fuelMoves.filter((x) => x.sensorL !== undefined)) {
       expect(m.kind).toBe("issue");
       expect(Math.abs(m.litres - m.sensorL!) / m.sensorL!).toBeLessThan(0.09);
@@ -33,8 +33,8 @@ describe("fuel inventory", () => {
     const sensorRefuelsAtBunk = [...data.fuel.byVehicle.values()].flatMap((f) => {
       const v = data.master.vehicles.find((x) => x.id === f.vehicleId)!;
       const bunk = inv.bunks.find((b) => b.siteId === v.homeSiteId);
-      // The fuel module calls every site's refuel point "Unit N site bunk", whether it is a tank or barrels.
-      return f.refuels.filter((r) => bunk && r.location === `${getSite(v.homeSiteId).name} site bunk` && r.t >= inv.fuelMoves[0].time - 1 && r.t <= now);
+      // The fuel module calls every site's refuel point "Unit N fuel storage", whether it is a tank or barrels.
+      return f.refuels.filter((r) => bunk && r.location === `${getSite(v.homeSiteId).name} fuel storage` && r.t >= inv.fuelMoves[0].time - 1 && r.t <= now);
     });
     expect(inv.fuelMoves.filter((m) => m.sensorL !== undefined).length).toBe(sensorRefuelsAtBunk.length);
   });

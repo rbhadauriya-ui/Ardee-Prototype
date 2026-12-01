@@ -38,7 +38,7 @@ export function LegacyProfileRedirect() {
 
 function OrgChart() {
   const { site, siteText, role } = useFilters();
-  const { full, tree, today, viewerId, setViewer, canSeeAll } = usePeopleOrg(site);
+  const { full, tree, today, viewerId, setViewer, canSeeAll, allowed } = usePeopleOrg(site);
   const [params, setParams] = useSearchParams();
   const focusId = params.get("focus") ?? undefined;
   const [q, setQ] = useState("");
@@ -83,7 +83,7 @@ function OrgChart() {
           </p>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          <ViewingAsPicker full={full} viewerId={viewerId} onChange={changeViewer} canSeeAll={canSeeAll} />
+          <ViewingAsPicker allowed={allowed} full={full} viewerId={viewerId} onChange={changeViewer} canSeeAll={canSeeAll} />
           <FieldsButton />
         </div>
       </div>
@@ -124,7 +124,7 @@ function OrgChart() {
 
         {viewerId !== WHOLE_ORG && !viewerNode && (
           <p className="text-muted-foreground text-sm">
-            {viewerText} is not at {siteText}: only the head-office part of their reporting line is shown. Pick All Sites to see their whole line.
+            {viewerText} is not at {siteText}: only the head-office part of their reporting line is shown.{!role.lockedSite && " Pick All Sites to see their whole line."}
           </p>
         )}
 

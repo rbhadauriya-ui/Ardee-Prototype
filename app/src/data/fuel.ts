@@ -93,7 +93,7 @@ function round1(x: number): number {
 function refuelLocation(v: Vehicle, at: Trip["from"] | undefined): string {
   const site = getSite(v.homeSiteId);
   if (v.homeSiteId === "unit-7") return "HPCL outlet, Pen (outside pump)";
-  if (!at || at.label.startsWith(site.name)) return `${site.name} site bunk`;
+  if (!at || at.label.startsWith(site.name)) return `${site.name} fuel storage`;
   return `Outside pump near ${at.label}`;
 }
 

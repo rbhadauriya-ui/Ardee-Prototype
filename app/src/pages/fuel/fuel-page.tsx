@@ -281,7 +281,7 @@ export function FuelPage() {
 
         <div className="text-muted-foreground flex items-start gap-2 rounded-md border border-dashed px-3 py-2 text-xs">
           <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          A fuel drop is flagged for review. It is not confirmed until someone checks with the driver and the bunk register. Sample sensor readings.
+          A fuel drop is flagged for review. It is not confirmed until someone checks with the driver and the fuel register. Sample sensor readings.
         </div>
 
         <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>

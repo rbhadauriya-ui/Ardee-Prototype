@@ -18,6 +18,8 @@ export interface PeopleOrg {
   viewerId: string;
   setViewer: (id: string) => void;
   canSeeAll: boolean;
+  /** Whom this role may view as (undefined: anyone). */
+  allowed?: Set<string>;
 }
 
 /**
@@ -31,12 +33,12 @@ export function usePeopleOrg(site: SiteFilter = "all"): PeopleOrg {
   const attendance = useAttendance();
   const generatedAt = useGeneratedAt();
   const full = useMemo(() => buildOrgTree(people), [people]);
-  const { viewerId, setViewer, canSeeAll } = useViewingAs(full);
+  const { viewerId, setViewer, canSeeAll, allowed } = useViewingAs(full);
   const visible = useMemo(() => visibleTree(full, viewerId), [full, viewerId]);
   const tree = useMemo(() => siteTree(visible, site), [visible, site]);
   const today = useMemo(() => {
     const day = startOfDay(generatedAt).getTime();
     return new Map(attendance.filter((r) => r.dayStart === day).map((r) => [r.personId, r]));
   }, [attendance, generatedAt]);
-  return { full, visible, tree, today, viewerId, setViewer, canSeeAll };
+  return { full, visible, tree, today, viewerId, setViewer, canSeeAll, allowed };
 }

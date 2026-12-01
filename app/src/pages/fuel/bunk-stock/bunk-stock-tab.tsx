@@ -402,7 +402,7 @@ export function BunkStockTab() {
           />
           {noBunkNote}
           <p className="text-muted-foreground text-xs">
-            Each store is a fuel tank or fuel barrels (drums); stock and capacity are in litres, with full barrels shown for barrel stores. Average daily issue is over the last 7 days; days
+            Each store is a fuel tank or fuel barrels (drums); stock and capacity are in litres, with full barrels shown for fuel barrels. Average daily issue is over the last 7 days; days
             of cover = stock ÷ that rate. Click a store for its stock chart and ledger.
           </p>
         </TabsContent>

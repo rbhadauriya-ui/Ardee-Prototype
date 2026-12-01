@@ -13,7 +13,7 @@ import { WHOLE_ORG } from "./viewing-as";
  * profiles then show only that person's reporting line. Management also
  * gets "Whole organisation".
  */
-export function ViewingAsPicker({ full, viewerId, onChange, canSeeAll }: { full: OrgTree; viewerId: string; onChange: (id: string) => void; canSeeAll: boolean }) {
+export function ViewingAsPicker({ full, viewerId, onChange, canSeeAll, allowed }: { full: OrgTree; viewerId: string; onChange: (id: string) => void; canSeeAll: boolean; allowed?: Set<string> }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const viewer = viewerId === WHOLE_ORG ? undefined : full.byPerson.get(viewerId);
@@ -21,9 +21,10 @@ export function ViewingAsPicker({ full, viewerId, onChange, canSeeAll }: { full:
 
   const options = useMemo(() => {
     const n = q.trim().toLowerCase();
-    const all = [...full.byPerson.values()];
+    // Only people this role may view as (its own line and below).
+    const all = [...full.byPerson.values()].filter((o) => !allowed || allowed.has(o.id));
     return n ? all.filter((o) => o.label.toLowerCase().includes(n) || o.id.toLowerCase().includes(n) || o.person!.role.toLowerCase().includes(n)) : all;
-  }, [full, q]);
+  }, [full, q, allowed]);
   const pick = (id: string) => {
     onChange(id);
     setOpen(false);
